@@ -18,6 +18,7 @@ button:disabled{opacity:.4}
 .card{width:220px;background:#1b2c25;color:#eef5f0;border:2px solid #2d463a;text-align:left;padding:14px;font-weight:400}
 .card.on{border-color:#e8b84a;background:#263c30}.card b{font-size:18px}.card small{display:block;margin-top:6px;color:#b7cabf;line-height:1.5}
 .card.sp{width:168px;padding:10px;text-align:center}.card.sp b{font-size:15px}.card.sp small{font-size:12px}
+.card.act{width:190px;padding:10px}.buybtn,.sellbtn{display:block;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;font-weight:700;background:#e8b84a;color:#1c1502}.sellbtn{background:#c0574d;color:#fff}.buybtn:disabled,.sellbtn:disabled{opacity:.4}
 .sect{font-size:14px;color:#8fa79b;margin-top:4px}
 .hide{display:none!important}
 </style>
@@ -44,7 +45,10 @@ button:disabled{opacity:.4}
 <div id="shop" class="screen hide">
   <h1>🛒 Cửa hàng</h1>
   <p id="shopGold"></p>
+  <p class="sect">Mua trang bị — tối đa 6 món, giá cố định</p>
   <div class="cards" id="shopItems"></div>
+  <p class="sect">🎒 Đã mua (<span id="ownCount"></span>/6) — bán lại được 50% giá</p>
+  <div class="cards" id="ownedItems"></div>
   <button id="shopClose">Đóng — trở lại trận đấu (B)</button>
 </div>
 </div>
@@ -218,14 +222,23 @@ function autoAttack(h,chase,dt){
   const R=h.range+(chase?130:0);
   // nút Lính / Trụ (đè): chỉ áp dụng cho người chơi
   let t;
-  if(h.id===G.me&&atkHold===1)t=nearest(h,R,u=>u.kind==='minion')||nearest(h,R);
-  else if(h.id===G.me&&atkHold===2)t=nearest(h,R,u=>u.kind==='tower'||u.kind==='base')||nearest(h,R);
+  if(h.id===G.me&&atkHold===1){
+    // đè nút Lính: ưu tiên lính, không có lính trong tầm thì thôi không đánh tướng
+    t=nearest(h,R,u=>u.kind==='minion');
+    if(!t&&G.units.some(u=>u.team!==h.team&&u.hp>0&&u.kind==='minion'))return;
+    t=t||nearest(h,R);
+  }
+  else if(h.id===G.me&&atkHold===2){
+    // đè nút Trụ: CHỈ nhắm trụ/nhà chính — trụ chưa vào tầm thì cứ tiến lại, không tự động đánh tướng/lính
+    t=nearest(h,R,u=>u.kind==='tower'||u.kind==='base');
+    if(!t&&G.units.some(u=>u.team!==h.team&&u.hp>0&&(u.kind==='tower'||u.kind==='base')))return;
+  }
   else t=nearest(h,R,u=>u.kind==='hero')||nearest(h,R);
   if(!t)return;
   if(dist(h,t)-t.r<=h.range)attack(h,t);else if(chase)moveTo(h,t.x,t.y,dt);
 }
 function bot(b,dt){
-  for(const id in ITEMS){const cost=costOf(b,id);if(b.gold>=cost&&b.bought[id]<3){b.gold-=cost;b.bought[id]++;ITEMS[id].apply(b)}}
+  for(const id in ITEMS){const it=ITEMS[id];if(ownedCount(b)<MAX_ITEMS&&b.gold>=it.price){b.gold-=it.price;b.bought[id]++;it.apply(b)}}
   const me=byId(G.me), dir=-1, home=MW-110;
   if(b.hp<b.max*.34)b.retreat=true;
   if(b.hp>b.max*.75)b.retreat=false;
@@ -1019,34 +1032,53 @@ function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classL
 
 /* ---------- Vàng & Cửa hàng ---------- */
 const ITEMS={
-  atk:{n:'Kiếm Bão',icon:'⚔️',d:'+15 Công kích',base:300,apply:h=>h.atk+=15},
-  hp:{n:'Giáp Đá',icon:'🛡️',d:'+150 Máu tối đa',base:350,apply:h=>{h.max+=150;h.hp+=150}},
-  spd:{n:'Giày Gió',icon:'👟',d:'+25 Tốc chạy',base:250,apply:h=>h.spd+=25}
+  atk:{n:'Kiếm Bão',icon:'⚔️',d:'+15 Công kích',price:300,apply:h=>h.atk+=15,un:h=>h.atk-=15},
+  hp:{n:'Giáp Đá',icon:'🛡️',d:'+150 Máu tối đa',price:350,apply:h=>{h.max+=150;h.hp+=150},un:h=>{h.max-=150;h.hp=Math.min(h.hp,h.max)}},
+  spd:{n:'Giày Gió',icon:'👟',d:'+25 Tốc chạy',price:250,apply:h=>h.spd+=25,un:h=>h.spd-=25}
 };
-const costOf=(h,id)=>Math.round(ITEMS[id].base*Math.pow(1.5,h.bought[id]));
+const MAX_ITEMS=6; // tổng 6 ô trang bị, giá cố định không tăng
+const ownedCount=h=>Object.values(h.bought).reduce((a,b)=>a+b,0);
 function buildShop(){
   $('shopItems').innerHTML='';
   for(const id in ITEMS){
-    const c=document.createElement('button');c.className='card';c.dataset.id=id;
-    c.onclick=()=>buy(id);
-    $('shopItems').appendChild(c);
+    const it=ITEMS[id],d=document.createElement('div');
+    d.className='card act';d.dataset.id=id;
+    d.innerHTML=`<b>${it.icon} ${it.n}</b><small>${it.d}<br>Giá: ${it.price} vàng</small><button class="buybtn">Mua</button>`;
+    d.querySelector('.buybtn').onclick=()=>buy(id);
+    $('shopItems').appendChild(d);
   }
 }
 function refreshShop(){
   const me=byId(G.me);
   $('shopGold').textContent='💰 Vàng của bạn: '+Math.floor(me.gold||0);
-  for(const c of $('shopItems').children){
-    const id=c.dataset.id,it=ITEMS[id],n=me.bought[id],cost=costOf(me,id);
-    c.innerHTML=`<b>${it.icon} ${it.n}</b><small>${it.d}<br>Đã mua: ${n}/3 · Giá: ${cost} vàng</small>`;
-    c.disabled=n>=3||(me.gold||0)<cost;
+  $('ownCount').textContent=ownedCount(me);
+  for(const d of $('shopItems').children){
+    const id=d.dataset.id,full=ownedCount(me)>=MAX_ITEMS;
+    d.querySelector('.buybtn').disabled=full||(me.gold||0)<ITEMS[id].price;
   }
+  const own=$('ownedItems');own.innerHTML='';
+  for(const id in ITEMS){
+    const n=me.bought[id];if(!n)continue;
+    const it=ITEMS[id],d=document.createElement('div');
+    d.className='card act';
+    d.innerHTML=`<b>${it.icon} ${it.n}</b><small>Đang giữ: ${n}<br>Bán: +${Math.round(it.price*.5)} vàng</small><button class="sellbtn">Bán 1</button>`;
+    d.querySelector('.sellbtn').onclick=()=>sell(id);
+    own.appendChild(d);
+  }
+  if(!own.children.length)own.innerHTML='<p style="color:#8fa79b">Chưa có trang bị nào</p>';
 }
 function openShop(){if(!G||G.over)return;G.paused=true;refreshShop();show('shop')}
 function closeShop(){if(!G)return;G.paused=false;show(null)}
 function buy(id){
-  const me=byId(G.me),cost=costOf(me,id);
-  if(me.bought[id]>=3||(me.gold||0)<cost)return;
-  me.gold-=cost;me.bought[id]++;ITEMS[id].apply(me);
+  const me=byId(G.me),it=ITEMS[id];
+  if(ownedCount(me)>=MAX_ITEMS||(me.gold||0)<it.price)return;
+  me.gold-=it.price;me.bought[id]++;it.apply(me);
+  refreshShop();
+}
+function sell(id){
+  const me=byId(G.me),it=ITEMS[id];
+  if(me.bought[id]<=0)return;
+  me.bought[id]--;me.gold=Math.min(9999,(me.gold||0)+Math.round(it.price*.5));it.un(me);
   refreshShop();
 }
 for(const [id,h] of Object.entries(HEROES)){
