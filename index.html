@@ -41,6 +41,12 @@ button:disabled{opacity:.4}
   <button id="go" disabled>Vào trận</button>
 </div>
 <div id="end" class="screen hide"><h1 id="endTitle"></h1><p id="endInfo"></p><button id="again">Chơi lại</button></div>
+<div id="shop" class="screen hide">
+  <h1>🛒 Cửa hàng</h1>
+  <p id="shopGold"></p>
+  <div class="cards" id="shopItems"></div>
+  <button id="shopClose">Đóng — trở lại trận đấu (B)</button>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -61,7 +67,7 @@ function add(o){o.id=G.next++;o.cd=0;o.slow=0;o.stun=0;o.max=o.hp;G.units.push(o
 function hero(type,team,spell){
   const h=HEROES[type];
   return add({kind:'hero',type,team,x:team?MW-110:110,y:MID,r:22,hp:h.hp,atk:h.atk,range:h.range,spd:h.spd,acd:h.acd,
-    sk:[0,0,0],spell:spell||'flash',spc:0,sprint:0,lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
+    sk:[0,0,0],spell:spell||'flash',spc:0,sprint:0,gold:0,bought:{atk:0,hp:0,spd:0},lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
 }
 function newGame(type,spell){
   G={units:[],shots:[],zones:[],fx:[],next:1,time:0,wave:3,over:null};
@@ -98,9 +104,9 @@ function damage(t,amt,src){
   if(t.hp>0)return;
   t.hp=0;
   const foe=byId(t.team?G.me:G.bot);
-  if(t.kind==='hero'){t.dead=5+t.lv;t.deaths++;foe.kills++;gain(foe,130)}
-  if(t.kind==='minion'&&dist(t,foe)<450)gain(foe,src===foe?45:28);
-  if(t.kind==='tower')gain(foe,200);
+  if(t.kind==='hero'){t.dead=5+t.lv;t.deaths++;foe.kills++;gain(foe,130);foe.gold=Math.min(9999,(foe.gold||0)+300)}
+  if(t.kind==='minion'&&dist(t,foe)<450){gain(foe,src===foe?45:28);const kh=(src&&src.kind==='hero')?src:foe;kh.gold=Math.min(9999,(kh.gold||0)+((src&&src.kind==='hero')?45:20))}
+  if(t.kind==='tower'){gain(foe,200);foe.gold=Math.min(9999,(foe.gold||0)+250)}
   if(t.kind==='base'&&!G.over)G.over=t.team===1?'win':'lose';
 }
 function move(u,dx,dy,dt){
@@ -180,7 +186,7 @@ const SPELLS={
 };
 const SPELL_KEYS=Object.keys(SPELLS);
 function useHeal(h){
-  if(!alive(h)||h.stun>0||h.heal>0||h.hp>=h.max)return;
+  if(!alive(h)||h.stun>0||h.heal>0)return;
   const amt=Math.round(h.max*HEAL.pct);
   h.hp=Math.min(h.max,h.hp+amt);h.heal=HEAL.cd;
   G.fx.push({x:h.x,y:h.y,r:70,t:.3,team:h.team});
@@ -219,6 +225,7 @@ function autoAttack(h,chase,dt){
   if(dist(h,t)-t.r<=h.range)attack(h,t);else if(chase)moveTo(h,t.x,t.y,dt);
 }
 function bot(b,dt){
+  for(const id in ITEMS){const cost=costOf(b,id);if(b.gold>=cost&&b.bought[id]<3){b.gold-=cost;b.bought[id]++;ITEMS[id].apply(b)}}
   const me=byId(G.me), dir=-1, home=MW-110;
   if(b.hp<b.max*.34)b.retreat=true;
   if(b.hp>b.max*.75)b.retreat=false;
@@ -269,6 +276,8 @@ function step(dt,input){
     u.cd=Math.max(0,u.cd-dt);u.slow-=dt;u.stun-=dt;
     if(u.kind==='hero'){
       u.sk=u.sk.map(c=>Math.max(0,c-dt));u.spc=Math.max(0,u.spc-dt);u.sprint=Math.max(0,u.sprint-dt);u.hitHero-=dt;
+      u.heal=Math.max(0,(u.heal||0)-dt); // FIX: hồi chiêu nút Hồi trước đây không bao giờ được trừ nên kẹt 30s
+      u.gold=Math.min(9999,(u.gold||0)+4*dt); // thu nhập vàng thụ động 4/s
       if(u.dead){u.dead-=dt;if(u.dead<=0){u.dead=0;u.hp=u.max;u.x=u.team?MW-110:110;u.y=MID;u.retreat=false}continue}
       const atHome=u.team?u.x>MW-200:u.x<200;
       u.hp=Math.min(u.max,u.hp+(atHome?u.max*.2:3)*dt);
@@ -339,7 +348,7 @@ let atkPointer=null, aim=null, atkHold=0; // 0 = ưu tiên Tướng, 1 = Lính, 
 addEventListener('resize',()=>aim=null);
 addEventListener('blur',()=>aim=null);
 const cancelBtn=()=>({x:W-70-safeR,y:safeT+84,r:30});
-function startAim(i,id,x,y){const me=byId(G.me);if(alive(me)&&me.sk[i]<=0&&!aim)aim={i,id,ox:x,oy:y,dir:null,cancel:false}}
+function startAim(i,id,x,y){if(G&&G.paused)return;const me=byId(G.me);if(alive(me)&&me.sk[i]<=0&&!aim)aim={i,id,ox:x,oy:y,dir:null,cancel:false}}
 function endAim(){if(G&&!G.over&&!aim.cancel)cast(byId(G.me),aim.i,aim.dir);aim=null}
 addEventListener('resize',()=>{joy.id=atkPointer=null;joy.x=joy.y=0});
 function buttons(){
@@ -348,7 +357,8 @@ function buttons(){
   // 3 chiêu tách xa nhau hơn · Trụ nằm TRÊN nút Đánh · Lính dưới-trái · Hồi (bổ trợ) góc trên-trái
   return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+42,y:by-68,r:21},{i:'lm',x:bx-60,y:by+48,r:20},
     {i:0,x:bx-112,y:by+6,r:30},{i:1,x:bx-98,y:by-84,r:30},{i:2,x:bx-14,y:by-120,r:32},
-    {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}]; // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
+    {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}, // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
+    {i:'sh',x:70+safeL,y:safeT+66,r:25}]; // nút Cửa hàng (góc trên-trái)
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
@@ -360,6 +370,7 @@ cv.addEventListener('pointerdown',e=>{
     else if(b.i==='lm'){atkPointer=e.pointerId;atkHold=1}
     else if(b.i==='sp')useSpell(byId(G.me))
     else if(b.i==='h')useHeal(byId(G.me))
+    else if(b.i==='sh')openShop()
     else startAim(b.i,e.pointerId,b.x,b.y);
     return
   }
@@ -383,7 +394,7 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0}
   if(e.pointerId===atkPointer){atkPointer=null;atkHold=0}
 });
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;if(e.code==='KeyH'&&!e.repeat&&G&&!G.over)useSpell(byId(G.me));const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;if(e.code==='KeyH'&&!e.repeat&&G&&!G.over&&!G.paused)useSpell(byId(G.me));if(e.code==='KeyB'&&!e.repeat&&G&&!G.over){$('shop').classList.contains('hide')?openShop():closeShop()}const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
 addEventListener('keyup',e=>{if(e.code==='KeyF'||e.code==='KeyG')atkHold=0;if(aim&&aim.id===e.code)endAim()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.id=atkPointer=null;atkHold=0;joy.x=joy.y=0});
@@ -441,6 +452,7 @@ function hud(me){
   const b=byId(G.bot),t=G.time|0;
   ctx.fillStyle='#000a';ctx.fillRect(0,0,W,safeT+42);
   text(`${me.kills}  ⚔  ${b.kills}     ${t/60|0}:${String(t%60).padStart(2,'0')}`,W/2,safeT+21,17);
+  text('💰 '+Math.floor(me.gold||0),70+safeL,safeT+21,15,'#ffd75e');
   if(joy.id!==null){circle(joy.ox,joy.oy,55,'#fff2','#fff6');circle(joy.ox+joy.x*50,joy.oy+joy.y*50,24,'#fffa')}
   else{circle(90+safeL,H-85-safeB,55,'#fff1','#fff4');text('Di chuyển',90+safeL,H-85-safeB,13)}
   const h=HEROES[me.type];
@@ -449,6 +461,11 @@ function hud(me){
       const on=atkPointer!==null&&atkHold===(btn.i==='tw'?2:1);
       circle(btn.x,btn.y,btn.r,on?'#7a5c1add':'#333d','#fff9');
       text(btn.i==='tw'?'Trụ':'Lính',btn.x,btn.y,10,on?'#ffe27a':'#cfd8dc');
+      continue;
+    }
+    if(btn.i==='sh'){
+      circle(btn.x,btn.y,btn.r,'#7a5c1add','#fff9');
+      text('💰',btn.x,btn.y,16);
       continue;
     }
     if(btn.i==='h'){
@@ -475,7 +492,7 @@ function hud(me){
     text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
-  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H',W/2,safeT+70,13);
+  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng',W/2,safeT+70,13);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
@@ -998,7 +1015,40 @@ function draw3d(me){
 init3d();
 
 /* ---------- Màn hình và vòng lặp ---------- */
-function show(id){for(const s of ['menu','wait','pick','end'])$(s).classList.toggle('hide',s!==id)}
+function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classList.toggle('hide',s!==id)}
+
+/* ---------- Vàng & Cửa hàng ---------- */
+const ITEMS={
+  atk:{n:'Kiếm Bão',icon:'⚔️',d:'+15 Công kích',base:300,apply:h=>h.atk+=15},
+  hp:{n:'Giáp Đá',icon:'🛡️',d:'+150 Máu tối đa',base:350,apply:h=>{h.max+=150;h.hp+=150}},
+  spd:{n:'Giày Gió',icon:'👟',d:'+25 Tốc chạy',base:250,apply:h=>h.spd+=25}
+};
+const costOf=(h,id)=>Math.round(ITEMS[id].base*Math.pow(1.5,h.bought[id]));
+function buildShop(){
+  $('shopItems').innerHTML='';
+  for(const id in ITEMS){
+    const c=document.createElement('button');c.className='card';c.dataset.id=id;
+    c.onclick=()=>buy(id);
+    $('shopItems').appendChild(c);
+  }
+}
+function refreshShop(){
+  const me=byId(G.me);
+  $('shopGold').textContent='💰 Vàng của bạn: '+Math.floor(me.gold||0);
+  for(const c of $('shopItems').children){
+    const id=c.dataset.id,it=ITEMS[id],n=me.bought[id],cost=costOf(me,id);
+    c.innerHTML=`<b>${it.icon} ${it.n}</b><small>${it.d}<br>Đã mua: ${n}/3 · Giá: ${cost} vàng</small>`;
+    c.disabled=n>=3||(me.gold||0)<cost;
+  }
+}
+function openShop(){if(!G||G.over)return;G.paused=true;refreshShop();show('shop')}
+function closeShop(){if(!G)return;G.paused=false;show(null)}
+function buy(id){
+  const me=byId(G.me),cost=costOf(me,id);
+  if(me.bought[id]>=3||(me.gold||0)<cost)return;
+  me.gold-=cost;me.bought[id]++;ITEMS[id].apply(me);
+  refreshShop();
+}
 for(const [id,h] of Object.entries(HEROES)){
   const c=document.createElement('button');c.className='card';c.dataset.id=id;
   c.innerHTML=`<b>${h.icon} ${h.name}</b><small>${h.desc}<br>${h.skills.map(s=>`• <strong>${s.n}</strong>: ${s.d}`).join('<br>')}</small>`;
@@ -1011,6 +1061,8 @@ for(const [id,s] of Object.entries(SPELLS)){
   c.onclick=()=>{pickSpell=id;for(const o of $('spells').children)o.classList.toggle('on',o===c)};
   $('spells').appendChild(c);
 }
+buildShop();
+$('shopClose').onclick=closeShop;
 $('find').onclick=()=>{
   show('wait');$('waitText').textContent='Đang tìm đối thủ máy';
   setTimeout(()=>{$('waitText').textContent='Đã tìm thấy đối thủ!';setTimeout(()=>show('pick'),600)},900);
@@ -1027,7 +1079,7 @@ let last=0,ended=false;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(G){
-    if(!G.over){
+    if(!G.over&&!G.paused){
       const x=joy.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
       const y=joy.y+((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0);
       step(dt,{x,y,attack:atkPointer!==null||keys.Space});ended=false;
