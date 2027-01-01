@@ -295,7 +295,7 @@ function endAim(){if(G&&!G.over&&!aim.cancel)cast(byId(G.me),aim.i,aim.dir);aim=
 addEventListener('resize',()=>{joy.id=atkPointer=null;joy.x=joy.y=0});
 function buttons(){
   const bx=W-68-safeR,by=H-66-safeB;
-  return [{i:'a',x:bx,y:by,r:42},{i:'lm',x:bx-64,y:by-26,r:19},{i:'tw',x:bx+64,y:by-26,r:19},{i:0,x:bx-100,y:by+12,r:30},{i:1,x:bx-80,y:by-68,r:30},{i:2,x:bx-6,y:by-102,r:32}];
+  return [{i:'a',x:bx,y:by,r:42},{i:'lm',x:bx-52,y:by+40,r:19},{i:'tw',x:bx+48,y:by+40,r:19},{i:0,x:bx-100,y:by+12,r:30},{i:1,x:bx-80,y:by-68,r:30},{i:2,x:bx-6,y:by-102,r:32}];
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
