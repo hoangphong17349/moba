@@ -17,6 +17,8 @@ button:disabled{opacity:.4}
 .cards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .card{width:220px;background:#1b2c25;color:#eef5f0;border:2px solid #2d463a;text-align:left;padding:14px;font-weight:400}
 .card.on{border-color:#e8b84a;background:#263c30}.card b{font-size:18px}.card small{display:block;margin-top:6px;color:#b7cabf;line-height:1.5}
+.card.sp{width:168px;padding:10px;text-align:center}.card.sp b{font-size:15px}.card.sp small{font-size:12px}
+.sect{font-size:14px;color:#8fa79b;margin-top:4px}
 .hide{display:none!important}
 </style>
 </head>
@@ -34,6 +36,8 @@ button:disabled{opacity:.4}
   <h1>Chọn tướng</h1>
   <p>Máy sẽ dùng tướng còn lại.</p>
   <div class="cards" id="cards"></div>
+  <p class="sect">Chọn 1 bổ trợ</p>
+  <div class="cards" id="spells"></div>
   <button id="go" disabled>Vào trận</button>
 </div>
 <div id="end" class="screen hide"><h1 id="endTitle"></h1><p id="endInfo"></p><button id="again">Chơi lại</button></div>
@@ -49,20 +53,20 @@ const HEROES={
   bow:{name:'Cung Thủ',icon:'🏹',desc:'Đánh xa, cơ động',hp:580,atk:54,range:250,spd:188,acd:.8,
     skills:[{n:'Xuyên',cd:6,d:'Bắn tên xuyên hàng'},{n:'Lộn',cd:9,d:'Nhảy theo hướng đi'},{n:'Mưa tên',cd:30,d:'Mưa tên, làm chậm'}]}
 };
-let G=null, pickId=null;
+let G=null, pickId=null, pickSpell='flash';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 function add(o){o.id=G.next++;o.cd=0;o.slow=0;o.stun=0;o.max=o.hp;G.units.push(o);return o}
-function hero(type,team){
+function hero(type,team,spell){
   const h=HEROES[type];
   return add({kind:'hero',type,team,x:team?MW-110:110,y:MID,r:22,hp:h.hp,atk:h.atk,range:h.range,spd:h.spd,acd:h.acd,
-    sk:[0,0,0],heal:0,lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
+    sk:[0,0,0],spell:spell||'flash',spc:0,sprint:0,lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
 }
-function newGame(type){
+function newGame(type,spell){
   G={units:[],shots:[],zones:[],fx:[],next:1,time:0,wave:3,over:null};
-  G.me=hero(type,0).id;
-  G.bot=hero(type==='sword'?'bow':'sword',1).id;
+  G.me=hero(type,0,spell||'flash').id;
+  G.bot=hero(type==='sword'?'bow':'sword',1,SPELL_KEYS[Math.floor(Math.random()*SPELL_KEYS.length)]).id;
   for(const team of [0,1]){
     const X=x=>team?MW-x:x;
     add({kind:'tower',team,x:X(720),y:MID,r:38,hp:2300,atk:95,range:280,spd:0,acd:1.1});
@@ -101,7 +105,7 @@ function damage(t,amt,src){
 }
 function move(u,dx,dy,dt){
   const l=Math.hypot(dx,dy);if(!l)return;
-  const s=u.spd*(u.slow>0?.6:1)*dt;
+  const s=u.spd*(u.slow>0?.6:1)*(u.sprint>0?1.6:1)*dt;
   u.x=clamp(u.x+dx/l*s,u.r,MW-u.r);u.y=clamp(u.y+dy/l*s,110,MH-110);
   u.fx=dx/l;u.fy=dy/l;
 }
@@ -166,15 +170,43 @@ function cast(h,i,aim){
   h.fx=o.dx;h.fy=o.dy;
   h.sk[i]=HEROES[h.type].skills[i].cd;
 }
-/* Bổ trợ: Hồi máu — hồi 32% máu tối đa, hồi chiêu 50s */
-const HEAL={cd:50,pct:.32};
+/* ---------- Bổ trợ (chọn 1 trước trận) + nút Hồi cố định ở đáy màn hình ---------- */
+const HEAL={cd:30,pct:.22};   // nút Hồi: 30s, hồi 22% máu tối đa
+const SPELLS={
+  flash:{n:'Tốc Biến',icon:'⚡',cd:90,d:'Lướt tức thời 260 tầm theo hướng đang nhìn'},
+  sprint:{n:'Tốc Hành',icon:'💨',cd:60,d:'Tăng 60% tốc chạy trong 3.5 giây'},
+  blast:{n:'Bộc Phá',icon:'💥',cd:75,d:'Nổ quanh người, sát thương + làm chậm 40%'},
+  heal:{n:'Cấp Cứu',icon:'❤️',cd:70,d:'Hồi ngay 42% máu tối đa'}
+};
+const SPELL_KEYS=Object.keys(SPELLS);
 function useHeal(h){
   if(!alive(h)||h.stun>0||h.heal>0||h.hp>=h.max)return;
   const amt=Math.round(h.max*HEAL.pct);
   h.hp=Math.min(h.max,h.hp+amt);h.heal=HEAL.cd;
-  h.act={n:'atk',at:G.time};
   G.fx.push({x:h.x,y:h.y,r:70,t:.3,team:h.team});
   G.fx.push({k:'plus',x:h.x,y:h.y,v:amt,t:.6,mine:h.id===G.me});
+}
+function useSpell(h){
+  if(!alive(h)||h.stun>0||h.spc>0)return;
+  const s=SPELLS[h.spell]||SPELLS.flash;
+  if(h.spell==='flash'){
+    const d=Math.hypot(h.fx,h.fy)||1;
+    G.fx.push({x:h.x,y:h.y,r:40,t:.25,team:h.team});
+    h.x=inX(h,h.x+h.fx/d*260);h.y=inY(h.y+h.fy/d*260);
+    G.fx.push({x:h.x,y:h.y,r:60,t:.3,team:h.team});
+  }else if(h.spell==='sprint'){
+    h.sprint=3.5;G.fx.push({x:h.x,y:h.y,r:60,t:.3,team:h.team});
+  }else if(h.spell==='blast'){
+    for(const u of G.units)if(u.team!==h.team&&alive(u)&&(u.kind==='hero'||u.kind==='minion')&&dist(u,h)<170+u.r){damage(u,h.atk*1.6,h);u.slow=2}
+    G.fx.push({x:h.x,y:h.y,r:170,t:.35,team:h.team});
+  }else{
+    if(h.hp>=h.max)return;
+    const amt=Math.round(h.max*.42);
+    h.hp=Math.min(h.max,h.hp+amt);
+    G.fx.push({x:h.x,y:h.y,r:80,t:.3,team:h.team});
+    G.fx.push({k:'plus',x:h.x,y:h.y,v:amt,t:.6,mine:h.id===G.me});
+  }
+  h.spc=s.cd;
 }
 function autoAttack(h,chase,dt){
   const R=h.range+(chase?130:0);
@@ -199,7 +231,14 @@ function bot(b,dt){
     if(b.type==='sword'){ if(b.retreat)cast(b,1);else if(d<340&&me.hp<me.max*.55&&!b.sk[2]&&Math.random()<ag)cast(b,2);else if(d<140&&Math.random()<ag)cast(b,1);else if(d<250&&Math.random()<ag)cast(b,0) }
     else{ if(d<185&&!b.sk[1]){b.fx=(b.x-me.x)/(d||1);b.fy=(b.y-me.y)/(d||1);cast(b,1)}else if(d<400&&!b.sk[2]&&!b.retreat&&Math.random()<ag)cast(b,2);else if(d<420&&Math.random()<ag)cast(b,0) }
   }
-  if(b.retreat){if(b.hp<b.max*.6)useHeal(b);moveTo(b,home,MID,dt);return}
+  // bot cũng dùng bổ trợ
+  if(b.spc<=0){
+    if(b.spell==='heal'&&b.hp<b.max*.55)useSpell(b);
+    else if(b.spell==='sprint'&&b.retreat)useSpell(b);
+    else if(b.spell==='blast'&&seeMe&&dist(b,me)<160)useSpell(b);
+    else if(b.spell==='flash'&&b.retreat&&seeMe&&dist(b,me)<230)useSpell(b);
+  }
+  if(b.retreat){moveTo(b,home,MID,dt);return}
   const tw=G.units.find(u=>u.kind==='tower'&&u.team===0&&u.hp>0);
   const tank=tw&&G.units.some(u=>u.kind==='minion'&&u.team===1&&dist(u,tw)<tw.range);
   if(tw&&!tank&&dist(b,tw)<tw.range+45){move(b,-dir,0,dt);return}
@@ -229,7 +268,7 @@ function step(dt,input){
   for(const u of [...G.units]){
     u.cd=Math.max(0,u.cd-dt);u.slow-=dt;u.stun-=dt;
     if(u.kind==='hero'){
-      u.sk=u.sk.map(c=>Math.max(0,c-dt));u.heal=Math.max(0,u.heal-dt);u.hitHero-=dt;
+      u.sk=u.sk.map(c=>Math.max(0,c-dt));u.spc=Math.max(0,u.spc-dt);u.sprint=Math.max(0,u.sprint-dt);u.hitHero-=dt;
       if(u.dead){u.dead-=dt;if(u.dead<=0){u.dead=0;u.hp=u.max;u.x=u.team?MW-110:110;u.y=MID;u.retreat=false}continue}
       const atHome=u.team?u.x>MW-200:u.x<200;
       u.hp=Math.min(u.max,u.hp+(atHome?u.max*.2:3)*dt);
@@ -309,7 +348,7 @@ function buttons(){
   // 3 chiêu tách xa nhau hơn · Trụ nằm TRÊN nút Đánh · Lính dưới-trái · Hồi (bổ trợ) góc trên-trái
   return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+42,y:by-68,r:21},{i:'lm',x:bx-60,y:by+48,r:20},
     {i:0,x:bx-112,y:by+6,r:30},{i:1,x:bx-98,y:by-84,r:30},{i:2,x:bx-14,y:by-120,r:32},
-    {i:'h',x:bx-178,y:by-128,r:26}];
+    {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}]; // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
@@ -319,6 +358,7 @@ cv.addEventListener('pointerdown',e=>{
     if(b.i==='a'){atkPointer=e.pointerId;atkHold=0}
     else if(b.i==='tw'){atkPointer=e.pointerId;atkHold=2}
     else if(b.i==='lm'){atkPointer=e.pointerId;atkHold=1}
+    else if(b.i==='sp')useSpell(byId(G.me))
     else if(b.i==='h')useHeal(byId(G.me))
     else startAim(b.i,e.pointerId,b.x,b.y);
     return
@@ -343,7 +383,7 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0}
   if(e.pointerId===atkPointer){atkPointer=null;atkHold=0}
 });
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;if(e.code==='KeyH'&&!e.repeat&&G&&!G.over)useHeal(byId(G.me));const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;if(e.code==='KeyH'&&!e.repeat&&G&&!G.over)useSpell(byId(G.me));const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
 addEventListener('keyup',e=>{if(e.code==='KeyF'||e.code==='KeyG')atkHold=0;if(aim&&aim.id===e.code)endAim()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.id=atkPointer=null;atkHold=0;joy.x=joy.y=0});
@@ -414,7 +454,14 @@ function hud(me){
     if(btn.i==='h'){
       const c=me.heal>0;
       circle(btn.x,btn.y,btn.r,c?'#333d':'#1f7a4add','#fff9');
-      text(c?Math.ceil(me.heal):'Hồi',btn.x,btn.y,c?20:13,c?'#fff':'#dfffe8');
+      text(c?Math.ceil(me.heal):'Hồi',btn.x,btn.y,c?20:14,c?'#fff':'#dfffe8');
+      continue;
+    }
+    if(btn.i==='sp'){
+      const S=SPELLS[me.spell], c=me.spc>0;
+      circle(btn.x,btn.y,btn.r,c?'#333d':'#2a4a7add','#fff9');
+      text(S.icon,btn.x,btn.y-8,c?14:19,c?'#7e8b95':'#fff');
+      text(c?Math.ceil(me.spc):S.n,btn.x,btn.y+13,11,c?'#cfd8dc':'#dbe7ff');
       continue;
     }
     const cd=btn.i==='a'?0:me.sk[btn.i];
@@ -428,7 +475,7 @@ function hud(me){
     text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
-  else if(G.time<6&&!aim)text('Nút Trụ (trên nút Đánh) / Lính: đè để đổi mục tiêu · nút Hồi = bổ trợ hồi máu · F/G/H trên máy tính',W/2,safeT+70,13);
+  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H',W/2,safeT+70,13);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
@@ -958,11 +1005,17 @@ for(const [id,h] of Object.entries(HEROES)){
   c.onclick=()=>{pickId=id;$('go').disabled=false;for(const o of $('cards').children)o.classList.toggle('on',o===c)};
   $('cards').appendChild(c);
 }
+for(const [id,s] of Object.entries(SPELLS)){
+  const c=document.createElement('button');c.className='card sp'+(id===pickSpell?' on':'');c.dataset.id=id;
+  c.innerHTML=`<b>${s.icon} ${s.n}</b><small>Hồi chiêu ${s.cd}s<br>${s.d}</small>`;
+  c.onclick=()=>{pickSpell=id;for(const o of $('spells').children)o.classList.toggle('on',o===c)};
+  $('spells').appendChild(c);
+}
 $('find').onclick=()=>{
   show('wait');$('waitText').textContent='Đang tìm đối thủ máy';
   setTimeout(()=>{$('waitText').textContent='Đã tìm thấy đối thủ!';setTimeout(()=>show('pick'),600)},900);
 };
-$('go').onclick=()=>{newGame(pickId);show(null)};
+$('go').onclick=()=>{newGame(pickId,pickSpell);show(null)};
 $('again').onclick=()=>{G=null;show('menu')};
 function finish(){
   const me=byId(G.me),b=byId(G.bot);
