@@ -57,7 +57,7 @@ function add(o){o.id=G.next++;o.cd=0;o.slow=0;o.stun=0;o.max=o.hp;G.units.push(o
 function hero(type,team){
   const h=HEROES[type];
   return add({kind:'hero',type,team,x:team?MW-110:110,y:MID,r:22,hp:h.hp,atk:h.atk,range:h.range,spd:h.spd,acd:h.acd,
-    sk:[0,0,0],lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
+    sk:[0,0,0],heal:0,lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0});
 }
 function newGame(type){
   G={units:[],shots:[],zones:[],fx:[],next:1,time:0,wave:3,over:null};
@@ -166,6 +166,16 @@ function cast(h,i,aim){
   h.fx=o.dx;h.fy=o.dy;
   h.sk[i]=HEROES[h.type].skills[i].cd;
 }
+/* Bổ trợ: Hồi máu — hồi 32% máu tối đa, hồi chiêu 50s */
+const HEAL={cd:50,pct:.32};
+function useHeal(h){
+  if(!alive(h)||h.stun>0||h.heal>0||h.hp>=h.max)return;
+  const amt=Math.round(h.max*HEAL.pct);
+  h.hp=Math.min(h.max,h.hp+amt);h.heal=HEAL.cd;
+  h.act={n:'atk',at:G.time};
+  G.fx.push({x:h.x,y:h.y,r:70,t:.3,team:h.team});
+  G.fx.push({k:'plus',x:h.x,y:h.y,v:amt,t:.6,mine:h.id===G.me});
+}
 function autoAttack(h,chase,dt){
   const R=h.range+(chase?130:0);
   // nút Lính / Trụ (đè): chỉ áp dụng cho người chơi
@@ -189,7 +199,7 @@ function bot(b,dt){
     if(b.type==='sword'){ if(b.retreat)cast(b,1);else if(d<340&&me.hp<me.max*.55&&!b.sk[2]&&Math.random()<ag)cast(b,2);else if(d<140&&Math.random()<ag)cast(b,1);else if(d<250&&Math.random()<ag)cast(b,0) }
     else{ if(d<185&&!b.sk[1]){b.fx=(b.x-me.x)/(d||1);b.fy=(b.y-me.y)/(d||1);cast(b,1)}else if(d<400&&!b.sk[2]&&!b.retreat&&Math.random()<ag)cast(b,2);else if(d<420&&Math.random()<ag)cast(b,0) }
   }
-  if(b.retreat){moveTo(b,home,MID,dt);return}
+  if(b.retreat){if(b.hp<b.max*.6)useHeal(b);moveTo(b,home,MID,dt);return}
   const tw=G.units.find(u=>u.kind==='tower'&&u.team===0&&u.hp>0);
   const tank=tw&&G.units.some(u=>u.kind==='minion'&&u.team===1&&dist(u,tw)<tw.range);
   if(tw&&!tank&&dist(b,tw)<tw.range+45){move(b,-dir,0,dt);return}
@@ -219,7 +229,7 @@ function step(dt,input){
   for(const u of [...G.units]){
     u.cd=Math.max(0,u.cd-dt);u.slow-=dt;u.stun-=dt;
     if(u.kind==='hero'){
-      u.sk=u.sk.map(c=>Math.max(0,c-dt));u.hitHero-=dt;
+      u.sk=u.sk.map(c=>Math.max(0,c-dt));u.heal=Math.max(0,u.heal-dt);u.hitHero-=dt;
       if(u.dead){u.dead-=dt;if(u.dead<=0){u.dead=0;u.hp=u.max;u.x=u.team?MW-110:110;u.y=MID;u.retreat=false}continue}
       const atHome=u.team?u.x>MW-200:u.x<200;
       u.hp=Math.min(u.max,u.hp+(atHome?u.max*.2:3)*dt);
@@ -296,8 +306,10 @@ addEventListener('resize',()=>{joy.id=atkPointer=null;joy.x=joy.y=0});
 function buttons(){
   const bx=W-68-safeR,by=H-66-safeB;
   // Nút Trụ nằm TRÊN nút Đánh (góc trên-phải), nút Lính nằm dưới-trái — giống Liên Quân
-  return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+40,y:by-64,r:21},{i:'lm',x:bx-52,y:by+40,r:19},
-    {i:0,x:bx-100,y:by+12,r:30},{i:1,x:bx-80,y:by-68,r:30},{i:2,x:bx-6,y:by-102,r:32}];
+  // 3 chiêu tách xa nhau hơn · Trụ nằm TRÊN nút Đánh · Lính dưới-trái · Hồi (bổ trợ) góc trên-trái
+  return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+42,y:by-68,r:21},{i:'lm',x:bx-60,y:by+48,r:20},
+    {i:0,x:bx-112,y:by+6,r:30},{i:1,x:bx-98,y:by-84,r:30},{i:2,x:bx-14,y:by-120,r:32},
+    {i:'h',x:bx-178,y:by-128,r:26}];
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
@@ -307,6 +319,7 @@ cv.addEventListener('pointerdown',e=>{
     if(b.i==='a'){atkPointer=e.pointerId;atkHold=0}
     else if(b.i==='tw'){atkPointer=e.pointerId;atkHold=2}
     else if(b.i==='lm'){atkPointer=e.pointerId;atkHold=1}
+    else if(b.i==='h')useHeal(byId(G.me))
     else startAim(b.i,e.pointerId,b.x,b.y);
     return
   }
@@ -330,7 +343,7 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0}
   if(e.pointerId===atkPointer){atkPointer=null;atkHold=0}
 });
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')atkHold=2;if(e.code==='KeyG')atkHold=1;if(e.code==='KeyH'&&!e.repeat&&G&&!G.over)useHeal(byId(G.me));const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
 addEventListener('keyup',e=>{if(e.code==='KeyF'||e.code==='KeyG')atkHold=0;if(aim&&aim.id===e.code)endAim()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.id=atkPointer=null;atkHold=0;joy.x=joy.y=0});
@@ -371,6 +384,7 @@ function draw(){
   for(const s of G.shots)circle(s.x,s.y,s.dx!==undefined?10:5,s.dx!==undefined?'#ffe27a':TEAM[s.team],'#fff');
   for(const f of G.fx){
     if(f.k==='num'){text('-'+f.v,f.x,f.y-50-(.6-f.t)*40,16,f.mine?'#ffe27a':'#ff8a80')}
+    else if(f.k==='plus'){text('+'+f.v,f.x,f.y-50-(.6-f.t)*40,17,'#7dffa0')}
     else if(f.k==='slash'){ctx.beginPath();ctx.arc(f.x,f.y,f.r*.75,f.a-1.1,f.a+1.1);ctx.strokeStyle='#fff3a0';ctx.lineWidth=16;ctx.stroke()}
     else circle(f.x,f.y,f.r,TEAM[f.team]+'88','#fff');
   }
@@ -397,6 +411,12 @@ function hud(me){
       text(btn.i==='tw'?'Trụ':'Lính',btn.x,btn.y,10,on?'#ffe27a':'#cfd8dc');
       continue;
     }
+    if(btn.i==='h'){
+      const c=me.heal>0;
+      circle(btn.x,btn.y,btn.r,c?'#333d':'#1f7a4add','#fff9');
+      text(c?Math.ceil(me.heal):'Hồi',btn.x,btn.y,c?20:13,c?'#fff':'#dfffe8');
+      continue;
+    }
     const cd=btn.i==='a'?0:me.sk[btn.i];
     circle(btn.x,btn.y,btn.r,btn.i==='a'?'#b5483fdd':cd>0?'#333d':'#25654add','#fff9');
     if(btn.i==='a')text('Đánh',btn.x,btn.y,16);
@@ -408,7 +428,7 @@ function hud(me){
     text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
-  else if(G.time<6&&!aim)text('Nút Trụ (trên nút Đánh) / Lính: đè để đổi mục tiêu · F/G trên máy tính',W/2,safeT+70,14);
+  else if(G.time<6&&!aim)text('Nút Trụ (trên nút Đánh) / Lính: đè để đổi mục tiêu · nút Hồi = bổ trợ hồi máu · F/G/H trên máy tính',W/2,safeT+70,13);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
@@ -905,6 +925,7 @@ function init3d(){
       }
       for(const f of G.fx){
         if(f.k==='num')continue;
+        if(f.k==='plus')continue;
         if(f.k==='slash')continue; // Kiếm Sĩ có vệt kiếm riêng
         const k=clamp(f.t/.3,0,1), rr=f.r*(1.1-.35*k);
         for(const [p,o] of [[fxRing,k],[fxDisc,k*.4]]){const m=p.get();m.material.color.set(p===fxRing?'#ffffff':TEAM[f.team]);m.material.opacity=o;m.scale.set(rr,rr,1);m.position.set(f.x,p===fxRing?4:3,f.y)}
@@ -924,7 +945,7 @@ function draw3d(me){
     bar(p.x,p.y,u.kind==='minion'?24:u.kind==='hero'?52:70,u.hp/u.max,u.team?'#ff6257':'#5be37a');
     if(u.kind==='hero')text((u.id===G.me?'Bạn':'Máy')+' · cấp '+u.lv+(u.stun>0?' 💫':''),p.x,p.y-9,12);
   }
-  for(const f of G.fx)if(f.k==='num'){const p=V.project(f.x,80+(.6-f.t)*60,f.y);text('-'+f.v,p.x,p.y,17,f.mine?'#ffe27a':'#ff8a80')}
+  for(const f of G.fx)if(f.k==='num'||f.k==='plus'){const p=V.project(f.x,80+(.6-f.t)*60,f.y);text((f.k==='plus'?'+':'-')+f.v,p.x,p.y,17,f.k==='plus'?'#7dffa0':f.mine?'#ffe27a':'#ff8a80')}
   hud(me);
 }
 init3d();
