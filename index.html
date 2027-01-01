@@ -167,7 +167,12 @@ function cast(h,i,aim){
   h.sk[i]=HEROES[h.type].skills[i].cd;
 }
 function autoAttack(h,chase,dt){
-  const t=nearest(h,h.range+(chase?130:0),u=>u.kind==='hero')||nearest(h,h.range+(chase?130:0));
+  const R=h.range+(chase?130:0);
+  // nút chuyển mục tiêu: chỉ áp dụng cho người chơi
+  let t;
+  if(h.id===G.me&&atkMode===1)t=nearest(h,R,u=>u.kind==='minion')||nearest(h,R);
+  else if(h.id===G.me&&atkMode===2)t=nearest(h,R,u=>u.kind==='tower'||u.kind==='base')||nearest(h,R);
+  else t=nearest(h,R,u=>u.kind==='hero')||nearest(h,R);
   if(!t)return;
   if(dist(h,t)-t.r<=h.range)attack(h,t);else if(chase)moveTo(h,t.x,t.y,dt);
 }
@@ -281,7 +286,8 @@ const local=e=>rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY
 addEventListener('resize',resize);resize();
 
 const keys={}, joy={id:null,ox:0,oy:0,x:0,y:0};
-let atkPointer=null, aim=null;
+let atkPointer=null, aim=null, atkMode=0; // 0 = ưu tiên tướng, 1 = ưu tiên lính, 2 = ưu tiên trụ
+const MODES=['Tướng','Lính','Trụ'];
 addEventListener('resize',()=>aim=null);
 addEventListener('blur',()=>aim=null);
 const cancelBtn=()=>({x:W-70-safeR,y:safeT+84,r:30});
@@ -290,13 +296,13 @@ function endAim(){if(G&&!G.over&&!aim.cancel)cast(byId(G.me),aim.i,aim.dir);aim=
 addEventListener('resize',()=>{joy.id=atkPointer=null;joy.x=joy.y=0});
 function buttons(){
   const bx=W-68-safeR,by=H-66-safeB;
-  return [{i:'a',x:bx,y:by,r:42},{i:0,x:bx-100,y:by+12,r:30},{i:1,x:bx-80,y:by-68,r:30},{i:2,x:bx-6,y:by-102,r:32}];
+  return [{i:'a',x:bx,y:by,r:42},{i:0,x:bx-100,y:by+12,r:30},{i:1,x:bx-80,y:by-68,r:30},{i:2,x:bx-6,y:by-102,r:32},{i:'m',x:bx+38,y:by-66,r:21}];
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
   const p=local(e);
   const b=buttons().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<b.r+6);
-  if(b){if(b.i==='a')atkPointer=e.pointerId;else startAim(b.i,e.pointerId,b.x,b.y);return}
+  if(b){if(b.i==='a')atkPointer=e.pointerId;else if(b.i==='m'){atkMode=(atkMode+1)%3;return}else startAim(b.i,e.pointerId,b.x,b.y);return}
   if(p.x<W*.5&&joy.id===null){joy.id=e.pointerId;joy.ox=p.x;joy.oy=p.y;joy.x=joy.y=0}
 });
 addEventListener('pointermove',e=>{
@@ -317,7 +323,7 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0}
   if(e.pointerId===atkPointer)atkPointer=null;
 });
-addEventListener('keydown',e=>{keys[e.code]=true;const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat)atkMode=(atkMode+1)%3;const i={KeyJ:0,KeyK:1,KeyL:2}[e.code];if(i!==undefined&&!e.repeat&&G&&!G.over)startAim(i,e.code,0,0)});
 addEventListener('keyup',e=>{if(aim&&aim.id===e.code)endAim()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.id=atkPointer=null;joy.x=joy.y=0});
@@ -378,7 +384,8 @@ function hud(me){
   else{circle(90+safeL,H-85-safeB,55,'#fff1','#fff4');text('Di chuyển',90+safeL,H-85-safeB,13)}
   const h=HEROES[me.type];
   for(const btn of buttons()){
-    const cd=btn.i==='a'?0:me.sk[btn.i];
+    const cd=btn.i==='a'||btn.i==='m'?0:me.sk[btn.i];
+    if(btn.i==='m'){circle(btn.x,btn.y,btn.r,atkMode?'#7a5c1add':'#333d','#fff9');text(MODES[atkMode],btn.x,btn.y,11,atkMode?'#ffe27a':'#cfd8dc');continue}
     circle(btn.x,btn.y,btn.r,btn.i==='a'?'#b5483fdd':cd>0?'#333d':'#25654add','#fff9');
     if(btn.i==='a')text('Đánh',btn.x,btn.y,16);
     else text(cd>0?Math.ceil(cd):h.skills[btn.i].n,btn.x,btn.y,cd>0?20:h.skills[btn.i].n.length>5?11:14);
@@ -389,7 +396,7 @@ function hud(me){
     text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
-  else if(G.time<6&&!aim)text('Đẩy lính, phá trụ địch!',W/2,safeT+70,16);
+  else if(G.time<6&&!aim)text('Nút Trụ/Lính cạnh nút Đánh: đổi mục tiêu · F trên máy tính',W/2,safeT+70,14);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
