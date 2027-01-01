@@ -543,9 +543,9 @@ function makeGLBKnight(T,scene,tpl){
   }};
 }
 function makeKnightKit(T,scene){
-  const std=(color,shine=20,extra)=>new T.MeshStandardMaterial(Object.assign({color,roughness:shine>60?.25:shine>40?.4:.8,metalness:shine>40?.85:.02,envMapIntensity:1.25},extra));
-  const steel=std('#b8c4d4',90), dark=std('#39414f',60), gold=std('#e0b23e',90), leather=std('#5a3824',8),
-    skin=std('#e9b58c',8), hair=std('#3b2418',10), blade=std('#eaf4ff',140,{metalness:1,roughness:.12,emissive:'#1d3350'}), glow=new T.MeshBasicMaterial({color:'#7fe7ff'});
+  const std=(color,shine=20,extra)=>new T.MeshPhongMaterial(Object.assign({color,shininess:shine,specular:shine>40?'#8a93a0':'#151515'},extra));
+  const steel=std('#aab6c6',90), dark=std('#39414f',60), gold=std('#d9a634',90), leather=std('#5a3824',8),
+    skin=std('#e9b58c',8), hair=std('#3b2418',10), blade=std('#e6f2ff',140,{emissive:'#1d3350'}), glow=new T.MeshBasicMaterial({color:'#7fe7ff'});
   const mesh=(p,geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
   const joint=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
   const cyl=(a,b,h,n=12)=>new T.CylinderGeometry(a,b,h,n), ball=(r,w=16,h=12,a,b,c,d)=>new T.SphereGeometry(r,w,h,a,b,c,d), box=(x,y,z)=>new T.BoxGeometry(x,y,z);
@@ -680,7 +680,6 @@ function makeKnightKit(T,scene){
         else{hips.position.y=19;legs[0].hip.rotation.x=-1.1;legs[0].knee.rotation.x=1.3;legs[1].hip.rotation.x=.5;legs[1].knee.rotation.x=.7}
       }
     }
-    root.traverse(o=>{if(o.isMesh)o.castShadow=true});
     const A=new T.Vector3(), B=new T.Vector3();
     return{
       root,trail,
@@ -725,7 +724,7 @@ function makeKnightKit(T,scene){
 }
 /* ---------- Cung Thủ: mô hình có khớp, động tác và hiệu ứng chiêu ---------- */
 function makeArcherKit(T,scene){
-  const std=(color,shine=20,extra)=>new T.MeshStandardMaterial(Object.assign({color,roughness:shine>60?.25:shine>40?.4:.8,metalness:shine>40?.85:.02,envMapIntensity:1.25},extra));
+  const std=(color,shine=20,extra)=>new T.MeshPhongMaterial(Object.assign({color,shininess:shine,specular:shine>40?'#8a93a0':'#151515'},extra));
   const leather=std('#5a3d24',8),skin=std('#e9b58c',8),hairB=std('#2c1d12',10),
     shaftM=std('#c9a05a',40),bowM=std('#8a5a30',30),bootM=std('#4a4038',20),glow=new T.MeshBasicMaterial({color:'#b8f3c8'});
   const mesh=(p,geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
@@ -868,30 +867,12 @@ function init3d(){
   let r;
   try{r=new T.WebGLRenderer({antialias:true})}catch(e){return}
   r.setPixelRatio(Math.min(devicePixelRatio||1,2));
-  r.outputEncoding=T.sRGBEncoding;
-  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
-  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
   $('root').insertBefore(r.domElement,cv);
   const scene=new T.Scene();scene.background=new T.Color('#12241d');
   scene.fog=new T.Fog('#12241d',900,1800);
-  /* map môi trường cho giáp kim loại phản chiếu (PBR) */
-  try{
-    const ec=document.createElement('canvas');ec.width=64;ec.height=32;const ex=ec.getContext('2d');
-    const gr=ex.createLinearGradient(0,0,0,32);gr.addColorStop(0,'#bcd6f0');gr.addColorStop(.5,'#8fa8c0');gr.addColorStop(.55,'#4a5848');gr.addColorStop(1,'#2b3a2e');
-    ex.fillStyle=gr;ex.fillRect(0,0,64,32);
-    ex.fillStyle='rgba(255,240,200,.95)';ex.beginPath();ex.arc(16,7,5,0,6.29);ex.fill();
-    const et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;
-    const pm=new T.PMREMGenerator(r);scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose();
-  }catch(e){}
   const cam=new T.PerspectiveCamera(40,1,10,3000);
-  scene.add(new T.HemisphereLight('#cfe2f5','#26382a',.75));
-  const sun=new T.DirectionalLight('#fff1d0',1.35);sun.position.set(-300,600,250);
-  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left=-1300;sun.shadow.camera.right=1300;sun.shadow.camera.top=900;sun.shadow.camera.bottom=-900;
-  sun.shadow.camera.near=100;sun.shadow.camera.far=2000;sun.shadow.bias=-.0004;
-  scene.add(sun);
-  const fill=new T.DirectionalLight('#9db8d8',.5);fill.position.set(400,300,-300);scene.add(fill);
-  const rim=new T.DirectionalLight('#ffe7c4',.45);rim.position.set(200,180,500);scene.add(rim);
+  scene.add(new T.HemisphereLight('#cfe2f5','#26382a',.62));
+  const sun=new T.DirectionalLight('#fff1d0',.55);sun.position.set(-300,600,250);scene.add(sun);
   const mats={};
   const mat=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c,flatShading:true}));
   const G_={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.8,1,1,10),cone:new T.ConeGeometry(1,1,8),
@@ -900,7 +881,7 @@ function init3d(){
     slash:new T.RingGeometry(.5,1,32,1,-1.1,2.2),bow:new T.TorusGeometry(1,.09,6,16,Math.PI)};
   const part=(parent,g,c,sx,sy,sz,x=0,y=0,z=0)=>{const m=new T.Mesh(G_[g],typeof c==='string'?mat(c):c);m.scale.set(sx,sy,sz);m.position.set(x,y,z);parent.add(m);return m};
   const flat=(g,color,opacity)=>{const m=new T.Mesh(G_[g],new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;return m};
-  const ground=(color,w,d,x,y,z)=>{const m=part(scene,'box',color,w,2,d,x,y,z);m.receiveShadow=true;return m};
+  const ground=(color,w,d,x,y,z)=>{const m=part(scene,'box',color,w,2,d,x,y,z);return m};
   ground('#3c7048',MW+900,MH+700,MW/2,-4,MID);
   ground('#9c845a',MW,MH-220,MW/2,-2,MID);
   for(let x=-200;x<MW+200;x+=95){
@@ -931,7 +912,7 @@ function init3d(){
       part(body,'cyl',c,11,18,11,0,11);part(body,'ball','#e8c9a0',7,7,7,0,26);part(body,'cone',dark,9,9,9,0,34);
       if(u.range>100)part(body,'gem','#fff',5,8,5,13,22,6);else part(body,'box','#dfe5ea',3,20,4,13,18,6);
     }else if(u.type==='sword'){
-      const k=kit.make(u.team);g.userData.knight=k;scene.add(k.root);k.root.scale.setScalar(1.55);
+      const k=KNIGHT_GLB?makeGLBKnight(T,scene,KNIGHT_GLB):kit.make(u.team);g.userData.knight=k;scene.add(k.root);k.root.scale.setScalar(KNIGHT_GLB?52:1.55);
       const ring=flat('ring',u.id===G.me?'#ffe27a':c,.95);ring.scale.set(30,30,1);ring.position.y=1.5;g.add(ring);
     }else if(u.type==='bow'){
       const k=archerKit.make(u.team);g.userData.archer=k;scene.add(k.root);k.root.scale.setScalar(1.55);
