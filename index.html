@@ -21,6 +21,7 @@ button:disabled{opacity:.4}
 .card.act{width:190px;padding:10px}.buybtn,.sellbtn{display:block;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;font-weight:700;background:#e8b84a;color:#1c1502}.sellbtn{background:#c0574d;color:#fff}.buybtn:disabled,.sellbtn:disabled{opacity:.4}
 .sect{font-size:14px;color:#8fa79b;margin-top:4px}
 .hide{display:none!important}
+#shop{background:rgba(13,24,20,.88)}
 </style>
 </head>
 <body>
@@ -45,7 +46,7 @@ button:disabled{opacity:.4}
 <div id="shop" class="screen hide">
   <h1>🛒 Cửa hàng</h1>
   <p id="shopGold"></p>
-  <p class="sect">Mua trang bị — tối đa 6 món, giá cố định</p>
+  <p class="sect">Mỗi món mua 1 lần duy nhất · tối đa 6 món · ⚠️ Trận đấu KHÔNG dừng khi mở shop</p>
   <div class="cards" id="shopItems"></div>
   <p class="sect">🎒 Đã mua (<span id="ownCount"></span>/6) — bán lại được 50% giá</p>
   <div class="cards" id="ownedItems"></div>
@@ -78,7 +79,7 @@ function add(o){o.id=G.next++;o.cd=0;o.slow=0;o.stun=0;o.max=o.hp;G.units.push(o
 function hero(type,team,spell){
   const h=HEROES[type];
   return add({kind:'hero',type,team,x:team?MW-110:110,y:MID,r:22,hp:h.hp,atk:h.atk,range:h.range,spd:h.spd,acd:h.acd,
-    sk:[0,0,0],spell:spell||'flash',spc:0,sprint:0,gold:0,bought:{atk:0,hp:0,spd:0},lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0,ultCh:type==='yi'?1:0,ultT:10,stacks:0,stackT:0});
+    sk:[0,0,0],spell:spell||'flash',spc:0,sprint:0,gold:0,bought:{},lv:1,xp:0,dead:0,kills:0,deaths:0,fx:team?-1:1,fy:0,hitHero:0,think:0,ultCh:type==='yi'?1:0,ultT:10,stacks:0,stackT:0,crit:0,critMul:1.8,lifesteal:0,def:0,regen:0,cdr:1});
 }
 function newGame(type,spell){
   G={units:[],shots:[],zones:[],fx:[],next:1,time:0,wave:3,over:null,spears:[]};
@@ -112,8 +113,11 @@ function gain(h,xp){
 function damage(t,amt,src){
   if(!targetable(t))return;
   if(t.invuln>0)return;
+  if(src&&src.kind==='hero'&&src.crit&&Math.random()<src.crit)amt*=(src.critMul||1.8);
+  if(t.kind==='hero'&&t.def)amt=Math.max(1,amt-t.def);
   if(t.shield>0){const absorbed=Math.min(t.shield,amt);t.shield-=absorbed;amt-=absorbed;if(amt<=0)return}
   t.hp-=amt;
+  if(src&&src.kind==='hero'&&src.lifesteal&&src.hp>0)src.hp=Math.min(src.max,src.hp+amt*src.lifesteal);
   if(src&&src.kind==='hero'||t.kind==='hero'&&src)G.fx.push({k:'num',x:t.x+(Math.random()*30-15),y:t.y,v:Math.round(amt),t:.6,mine:src.id===G.me});
   if(src&&src.kind==='hero'&&t.kind==='hero')src.hitHero=2;
   if(t.hp>0)return;
@@ -258,7 +262,7 @@ function cast(h,i,aim){
     if(i===2){recallSpear(h);h.ultCh=Math.max(0,(h.ultCh||0)-1);if(h.ultT<=0)h.ultT=10}
   }
   h.fx=o.dx;h.fy=o.dy;
-  if(!(h.type==='yi'&&i===2))h.sk[i]=HEROES[h.type].skills[i].cd;else h.sk[2]=0;
+  if(!(h.type==='yi'&&i===2))h.sk[i]=HEROES[h.type].skills[i].cd*(h.cdr||1);else h.sk[2]=0;
 }
 /* ---------- Bổ trợ (chọn 1 trước trận) + nút Hồi cố định ở đáy màn hình ---------- */
 const HEAL={cd:30,pct:.22};   // nút Hồi: 30s, hồi 22% máu tối đa
@@ -320,7 +324,7 @@ function autoAttack(h,chase,dt){
   if(dist(h,t)-t.r<=effR)attack(h,t);else if(chase)moveTo(h,t.x,t.y,dt);
 }
 function bot(b,dt){
-  for(const id in ITEMS){const it=ITEMS[id];if(ownedCount(b)<MAX_ITEMS&&b.gold>=it.price){b.gold-=it.price;b.bought[id]++;it.apply(b)}}
+  for(const id in ITEMS){const it=ITEMS[id];if(ownedCount(b)<MAX_ITEMS&&!b.bought[id]&&b.gold>=it.price){b.gold-=it.price;b.bought[id]=1;it.apply(b)}}
   const me=byId(G.me), dir=-1, home=MW-110;
   if(b.hp<b.max*.34)b.retreat=true;
   if(b.hp>b.max*.75)b.retreat=false;
@@ -387,7 +391,7 @@ function step(dt,input){
       u.gold=Math.min(9999,(u.gold||0)+4*dt); // thu nhập vàng thụ động 4/s
       if(u.dead){u.dead-=dt;if(u.dead<=0){u.dead=0;u.hp=u.max;u.x=u.team?MW-110:110;u.y=MID;u.retreat=false}continue}
       const atHome=u.team?u.x>MW-200:u.x<200;
-      u.hp=Math.min(u.max,u.hp+(atHome?u.max*.2:3)*dt);
+      u.hp=Math.min(u.max,u.hp+((atHome?u.max*.2:3)+(u.regen||0))*dt);
       if(u.stun>0)continue;
       if(u.id===G.bot)bot(u,dt);
       else{
@@ -595,6 +599,15 @@ function hud(me){
   if(joy.id!==null){circle(joy.ox,joy.oy,55,'#fff2','#fff6');circle(joy.ox+joy.x*50,joy.oy+joy.y*50,24,'#fffa')}
   else{circle(90+safeL,H-85-safeB,55,'#fff1','#fff4');text('Di chuyển',90+safeL,H-85-safeB,13)}
   const h=HEROES[me.type];
+  const ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
+  const slotY=H-158-safeB, slotS=32;
+  for(let s=0;s<MAX_ITEMS;s++){
+    const sx=12+safeL+s*(slotS+6), it=ownedIds[s]?ITEMS[ownedIds[s]]:null;
+    ctx.fillStyle=it?'#2a4a3acc':'#0009';ctx.fillRect(sx,slotY,slotS,slotS);
+    ctx.strokeStyle=it?'#ffe27a':'#ffffff44';ctx.lineWidth=it?2:1;ctx.strokeRect(sx,slotY,slotS,slotS);
+    if(it)text(it.icon,sx+slotS/2,slotY+slotS/2,17);
+  }
+  text('Trang bị '+ownedIds.length+'/6',12+safeL+3*(slotS+6)-3,slotY-10,10,'#cfd8dc');
   for(const btn of buttons()){
     if(btn.i==='tw'||btn.i==='lm'){
       const on=atkPointer!==null&&atkHold===(btn.i==='tw'?2:1);
@@ -1353,7 +1366,14 @@ function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classL
 const ITEMS={
   atk:{n:'Kiếm Bão',icon:'⚔️',d:'+15 Công kích',price:300,apply:h=>h.atk+=15,un:h=>h.atk-=15},
   hp:{n:'Giáp Đá',icon:'🛡️',d:'+150 Máu tối đa',price:350,apply:h=>{h.max+=150;h.hp+=150},un:h=>{h.max-=150;h.hp=Math.min(h.hp,h.max)}},
-  spd:{n:'Giày Gió',icon:'👟',d:'+25 Tốc chạy',price:250,apply:h=>h.spd+=25,un:h=>h.spd-=25}
+  spd:{n:'Giày Gió',icon:'👟',d:'+25 Tốc chạy',price:250,apply:h=>h.spd+=25,un:h=>h.spd-=25},
+  range:{n:'Kính Viễn Vọng',icon:'🔭',d:'+50 Tầm đánh',price:350,apply:h=>h.range+=50,un:h=>h.range-=50},
+  aspd:{n:'Kiếm Tốc',icon:'💨',d:'+20% Tốc đánh',price:400,apply:h=>h.acd=Math.max(.25,h.acd*.8),un:h=>h.acd/=0.8},
+  cdr:{n:'Ngọc Hồi Chiêu',icon:'⏳',d:'-15% Hồi chiêu',price:400,apply:h=>h.cdr=(h.cdr||1)*.85,un:h=>h.cdr/=0.85},
+  lifesteal:{n:'Huyết Kiếm',icon:'🩸',d:'Hút 12% máu từ sát thương gây ra',price:450,apply:h=>h.lifesteal=(h.lifesteal||0)+.12,un:h=>h.lifesteal-=.12},
+  def:{n:'Giáp Cứng',icon:'🦾',d:'Giảm 12 sát thương mỗi đòn nhận vào',price:400,apply:h=>h.def=(h.def||0)+12,un:h=>h.def-=12},
+  regen:{n:'Áo Hồi Phục',icon:'💚',d:'+6 HP mỗi giây',price:350,apply:h=>h.regen=(h.regen||0)+6,un:h=>h.regen-=6},
+  crit:{n:'Ngọc Chí Mạng',icon:'🎯',d:'+25% Tỉ lệ chí mạng (đòn chí mạng x1.8)',price:450,apply:h=>h.crit=(h.crit||0)+.25,un:h=>h.crit-=.25}
 };
 const MAX_ITEMS=6; // tổng 6 ô trang bị, giá cố định không tăng
 const ownedCount=h=>Object.values(h.bought).reduce((a,b)=>a+b,0);
@@ -1372,8 +1392,10 @@ function refreshShop(){
   $('shopGold').textContent='💰 Vàng của bạn: '+Math.floor(me.gold||0);
   $('ownCount').textContent=ownedCount(me);
   for(const d of $('shopItems').children){
-    const id=d.dataset.id,full=ownedCount(me)>=MAX_ITEMS;
-    d.querySelector('.buybtn').disabled=full||(me.gold||0)<ITEMS[id].price;
+    const id=d.dataset.id,full=ownedCount(me)>=MAX_ITEMS,own=me.bought&&me.bought[id]>0,noGold=(me.gold||0)<ITEMS[id].price;
+    const bb=d.querySelector('.buybtn');
+    bb.disabled=own||full||noGold;
+    bb.textContent=own?'Đã mua ✓':full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua';
   }
   const own=$('ownedItems');own.innerHTML='';
   for(const id in ITEMS){
@@ -1386,17 +1408,18 @@ function refreshShop(){
   }
   if(!own.children.length)own.innerHTML='<p style="color:#8fa79b">Chưa có trang bị nào</p>';
 }
-function openShop(){if(!G||G.over)return;G.paused=true;refreshShop();show('shop')}
-function closeShop(){if(!G)return;G.paused=false;show(null)}
+function openShop(){if(!G||G.over)return;refreshShop();show('shop')} // KHÔNG pause: trận vẫn chạy khi mua đồ
+function closeShop(){if(!G)return;show(null)}
 function buy(id){
   const me=byId(G.me),it=ITEMS[id];
+  if(me.bought[id]>0)return; // mỗi món chỉ mua 1 lần
   if(ownedCount(me)>=MAX_ITEMS||(me.gold||0)<it.price)return;
-  me.gold-=it.price;me.bought[id]++;it.apply(me);
+  me.gold-=it.price;me.bought[id]=1;it.apply(me);
   refreshShop();
 }
 function sell(id){
   const me=byId(G.me),it=ITEMS[id];
-  if(me.bought[id]<=0)return;
+  if(!me.bought[id]||me.bought[id]<=0)return;
   me.bought[id]--;me.gold=Math.min(9999,(me.gold||0)+Math.round(it.price*.5));it.un(me);
   refreshShop();
 }
@@ -1426,7 +1449,7 @@ function finish(){
   $('endInfo').textContent=`Hạ gục ${me.kills} · Bị hạ ${me.deaths} · Cấp ${me.lv} · Máy cấp ${b.lv}`;
   show('end');
 }
-let last=0,ended=false;
+let last=0,ended=false,shopT=0;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(G){
@@ -1435,6 +1458,7 @@ function loop(now){
       const y=joy.y+((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0);
       step(dt,{x,y,attack:atkPointer!==null||keys.Space});ended=false;
     }
+    if(!$('shop').classList.contains('hide')){shopT+=dt;if(shopT>.25){shopT=0;refreshShop()}}
     if(aim&&(G.over||byId(G.me).dead))aim=null;
     if(V)draw3d(byId(G.me));else draw();
     if(G.over&&!ended){ended=true;finish()}
