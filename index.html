@@ -680,7 +680,7 @@ function draw(){
     circle(ex,ey,26,col+'33',col);
   }
   else if(aim){
-    const o=plan(me,aim.i,aim.dir), col=aim.cancel||!o.ok?'#ff5a4d':'#7fe7ff', R=o.s.range||o.s.r;
+    const o=plan(me,aim.i,aim.dir); if(!o.ok)col='#ff5a4d'; const R=o.s.range||o.s.r;
     circle(me.x,me.y,R,null,col);
     if(o.s.t==='line'||o.s.t==='dash'){const ex=o.s.t==='line'?me.x+o.dx*R:o.x,ey=o.s.t==='line'?me.y+o.dy*R:o.y;ctx.beginPath();ctx.moveTo(me.x,me.y);ctx.lineTo(ex,ey);ctx.strokeStyle=col+'99';ctx.lineWidth=28;ctx.stroke();if(o.s.r)circle(ex,ey,o.s.r,col+'33',col)}
     else if(o.s.t==='shield'){circle(me.x,me.y,34,col+'33',col)}
@@ -1333,16 +1333,17 @@ function init3d(){
     aimLine=pool(()=>flat('plane','#fff',.45)), tips=pool(()=>new T.Mesh(G_.cone,new T.MeshBasicMaterial())),
     shafts=pool(()=>new T.Mesh(G_.box,new T.MeshBasicMaterial({color:'#fff3a0'})));
   function showAim(me){
+    let col=aim.cancel?'#ff5a4d':'#7fe7ff';
     const put=(p,x,z,sx,sy,y)=>{const m=p.get();m.material.color.set(col);m.position.set(x,y,z);m.scale.set(sx,sy,1);return m};
     if(aim.i==='sp'){ // Tốc Biến đang ngắm: vẽ như chiêu lướt tầm 260
-      const col=aim.cancel?'#ff5a4d':'#7fe7ff', R=260, dx=aim.dir?aim.dir.x:me.fx, dy=aim.dir?aim.dir.y:me.fy;
+      const R=260, dx=aim.dir?aim.dir.x:me.fx, dy=aim.dir?aim.dir.y:me.fy;
       const ex=clamp(me.x+dx*R,me.r,MW-me.r), ey=clamp(me.y+dy*R,110,MH-110), len=Math.hypot(ex-me.x,ey-me.y);
       put(aimRange,me.x,me.y,R,R,5);
       put(aimLine,(me.x+ex)/2,(me.y+ey)/2,len,30,6).rotation.z=-Math.atan2(ey-me.y,ex-me.x);
       put(aimRing,ex,ey,26,26,6.5);put(aimDisc,ex,ey,26,26,5.5);
       return;
     }
-    const o=plan(me,aim.i,aim.dir), col=aim.cancel||!o.ok?'#ff5a4d':'#7fe7ff', R=o.s.range||o.s.r;
+    const o=plan(me,aim.i,aim.dir); if(!o.ok)col='#ff5a4d'; const R=o.s.range||o.s.r;
     put(aimRange,me.x,me.y,R,R,5);
     if(o.s.t==='shield')put(aimDisc,me.x,me.y,36,36,4.5);
     else if(o.s.t==='recall'&&o.sp){const len=Math.hypot(o.sp.x-me.x,o.sp.y-me.y);put(aimLine,(me.x+o.sp.x)/2,(me.y+o.sp.y)/2,len,10,6).rotation.z=-Math.atan2(o.sp.y-me.y,o.sp.x-me.x);put(aimRing,o.sp.x,o.sp.y,42,42,6.5);put(aimDisc,o.sp.x,o.sp.y,42,42,5.5)}
@@ -1657,7 +1658,9 @@ function finish(){
 }
 let last=0,ended=false,shopT=0,quickT=0;
 function loop(now){
+  requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  try{
   if(G){
     if(!G.over&&!G.paused){
       const x=joy.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
@@ -1671,7 +1674,7 @@ function loop(now){
     if(V)draw3d(byId(G.me));else draw();
     if(G.over&&!ended){ended=true;finish()}
   }
-  requestAnimationFrame(loop);
+  }catch(e){console.error(e);aim=null}
 }
 function start(data){
   if(data&&data.G){G=data.G;show(null)}
