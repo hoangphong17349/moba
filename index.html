@@ -27,50 +27,44 @@ button:disabled{opacity:.4}
 .shop-top p{margin:2px 0 0;text-align:left;color:#ffd75e;font-weight:700}
 #shopClose{padding:8px 14px;border-radius:10px;white-space:nowrap}
 .shop-note{width:100%;max-width:900px;text-align:left;font-size:12px;color:#8fa79b;margin:4px 0 0}
-.shop-main{display:flex;gap:10px;width:100%;max-width:900px;flex:1;min-height:0;margin-top:8px}
+.shop-main{display:flex;gap:8px;width:100%;max-width:900px;flex:1;min-height:0;margin-top:8px}
+.shop-tabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;width:92px;flex:0 0 92px;overflow-y:auto}
+.shop-tabs .stab{text-align:left;padding:8px 9px;font-size:12px;border-radius:10px;width:100%}
 .shop-left{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
-.shop-left .lbl{font-size:12px;color:#8fa79b;text-align:left;margin-bottom:6px}
-#shopItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.shop-left .lbl{font-size:11px;color:#8fa79b;text-align:left;margin-bottom:6px}
+#shopItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:7px}
 .scard{background:#16261f;border:2px solid #2d463a;border-radius:12px;padding:8px 4px 6px;text-align:center;cursor:pointer;min-height:78px}
 .scard .ic{font-size:26px;line-height:1.15}
 .scard b{display:block;font-size:10.5px;margin-top:2px;line-height:1.25}
 .scard .pr{color:#ffd75e;font-weight:700;font-size:11px;margin-top:2px}
 .scard.sel{border-color:#7fe7ff;background:#1d3a4d}
 .scard.cant{opacity:.45}
-.shop-right{width:230px;flex:0 0 230px;background:#101d17;border:2px solid #2d463a;border-radius:12px;padding:12px;text-align:left;overflow-y:auto}
-.shop-right .big{font-size:40px;line-height:1}
-.shop-right h2{font-size:17px;margin:6px 0 4px}
-.shop-right .desc{color:#b7cabf;font-size:13px;line-height:1.5}
-.shop-right .pr{color:#ffd75e;font-weight:700;font-size:15px;margin:8px 0}
-.shop-right .buybtn,.shop-right .sellbtn{display:block;width:100%;padding:10px;border-radius:10px;font-size:14px;margin-top:6px}
-.shop-right .hint{color:#8fa79b;font-size:12px;line-height:1.5;margin-top:8px}
+.shop-right{flex:1.25 1 0;min-width:0;background:#101d17;border:2px solid #2d463a;border-radius:12px;padding:12px;text-align:left;overflow-y:auto}
+.shop-right .big{font-size:34px;line-height:1}
+.shop-right h2{font-size:15px;margin:5px 0 3px}
+.shop-right .desc{color:#b7cabf;font-size:12px;line-height:1.45}
+.shop-right .pr{color:#ffd75e;font-weight:700;font-size:13px;margin:6px 0}
+.shop-right .buybtn,.shop-right .sellbtn{display:block;width:100%;padding:9px;border-radius:10px;font-size:13px;margin-top:6px}
+.shop-right .hint{color:#8fa79b;font-size:11px;line-height:1.45;margin-top:7px}
 .invbar{width:100%;max-width:900px;background:#101d17;border-top:2px solid #2d463a;padding:8px 10px calc(8px + env(safe-area-inset-bottom));margin-top:10px;flex:0 0 auto}
 .invbar .lbl{font-size:12px;color:#8fa79b;margin-bottom:6px;text-align:left}
 .invslots{display:flex;gap:8px;justify-content:center}
 .invslot{width:48px;height:48px;border-radius:10px;border:2px solid #3a5546;background:#0007;display:flex;align-items:center;justify-content:center;font-size:24px;color:#ffffff33;cursor:default}
 .invslot.full{border-color:#e8b84a;background:#2a4a3a;cursor:pointer}
 .invslot.sel{outline:3px solid #7fe7ff}
-.shop-tabs{display:flex;gap:6px;flex-wrap:wrap;width:100%;max-width:900px;margin-top:8px}
-.stab{padding:7px 13px;border-radius:999px;background:#16261f;color:#cfd8dc;border:2px solid #2d463a;font-size:13px;font-weight:700}
+.stab{background:#16261f;color:#cfd8dc;border:2px solid #2d463a;font-weight:700}
 .stab.on{background:#e8b84a;color:#1c1502;border-color:#e8b84a}
 .scard .btag{display:block;font-size:9.5px;color:#7fe7ff;font-weight:700;margin-top:2px;min-height:12px}
 .scard.owned{border-color:#e8b84a}
-.build-row{display:flex;align-items:center;gap:8px;background:#16261f;border:1px solid #2d463a;border-radius:10px;padding:6px 8px;margin:6px 0;font-size:13px}
+.build-row{display:flex;align-items:center;gap:8px;background:#16261f;border:1px solid #2d463a;border-radius:10px;padding:6px 8px;margin:6px 0;font-size:12px}
 .build-row .no{background:#e8b84a;color:#1c1502;font-weight:700;border-radius:6px;padding:1px 7px}
 .build-row .rm{margin-left:auto;background:#c0574d;color:#fff;border-radius:8px;padding:3px 9px;font-size:12px}
-.recbar{position:fixed;left:10px;top:calc(48px + env(safe-area-inset-top));z-index:4;display:flex;flex-direction:column;gap:6px;max-width:46vw}
-.recbar .lbl{font-size:11px;color:#ffe27a;font-weight:700;text-shadow:0 1px 3px #000}
-.recbtn{display:flex;align-items:center;gap:8px;background:#1b2c25ee;border:2px solid #e8b84a;border-radius:12px;color:#eef5f0;padding:6px 10px 6px 8px;font-size:13px;font-weight:700;text-align:left;box-shadow:0 2px 10px #000a}
-.recbtn .ic{font-size:22px}
-.recbtn .pr{color:#ffd75e;font-size:12px}
-.recbtn:active{transform:scale(.97)}
-@media (max-width:640px){.shop-right{width:170px;flex-basis:170px;padding:10px}.shop-right .big{font-size:32px}#shopItems{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}}
+@media (max-width:640px){.shop-right{padding:10px}.shop-right .big{font-size:28px}#shopItems{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}.shop-tabs{width:78px;flex-basis:78px}}
 </style>
 </head>
 <body>
 <div id="root">
 <canvas id="cv"></canvas>
-<div id="recbar" class="recbar hide"></div>
 
 <div id="menu" class="screen">
   <h1>Đấu Trường 1vs1</h1>
@@ -93,15 +87,15 @@ button:disabled{opacity:.4}
     <button id="shopClose">Đóng (B)</button>
   </div>
   <p class="shop-note">⚠️ Trận đấu KHÔNG dừng khi mở shop · bấm món bên trái để xem bên phải, bấm Mua để mua ngay</p>
-  <div class="shop-tabs" id="shopTabs">
-    <button class="stab on" data-tab="rec">⭐ Đề cử</button>
-    <button class="stab" data-tab="shoes">👟 Giày</button>
-    <button class="stab" data-tab="phys">⚔️ Vật Lý</button>
-    <button class="stab" data-tab="magic">🔮 Phép</button>
-    <button class="stab" data-tab="tank">🛡️ Thủ</button>
-    <button class="stab" data-tab="build">🛠️ Soạn đồ</button>
-  </div>
   <div class="shop-main">
+    <div class="shop-tabs" id="shopTabs">
+      <button class="stab on" data-tab="rec">⭐ Đề cử</button>
+      <button class="stab" data-tab="shoes">👟 Giày</button>
+      <button class="stab" data-tab="phys">⚔️ Vật Lý</button>
+      <button class="stab" data-tab="magic">🔮 Phép</button>
+      <button class="stab" data-tab="tank">🛡️ Thủ</button>
+      <button class="stab" data-tab="build">🛠️ Soạn đồ</button>
+    </div>
     <div class="shop-left">
       <div class="lbl" id="shopGridLbl">Trang bị đề cử — món đã mua sẽ biến mất khỏi đây</div>
       <div id="shopItems"></div>
@@ -660,14 +654,6 @@ function hud(me){
   if(joy.id!==null){circle(joy.ox,joy.oy,55,'#fff2','#fff6');circle(joy.ox+joy.x*50,joy.oy+joy.y*50,24,'#fffa')}
   else{circle(90+safeL,H-85-safeB,55,'#fff1','#fff4');text('Di chuyển',90+safeL,H-85-safeB,13)}
   const h=HEROES[me.type];
-  // Ngoài trận chỉ hiện icon trang bị ĐÃ mua (không bày ô trống); 6 ô trang bị nằm trong shop
-  const ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
-  ownedIds.forEach((id,i)=>{
-    const sx=12+safeL+i*36, sy=H-150-safeB;
-    ctx.fillStyle='#2a4a3acc';ctx.fillRect(sx,sy,32,32);
-    ctx.strokeStyle='#ffe27a';ctx.lineWidth=2;ctx.strokeRect(sx,sy,32,32);
-    text(ITEMS[id].icon,sx+16,sy+16,17);
-  });
   for(const btn of buttons()){
     if(btn.i==='tw'||btn.i==='lm'){
       const on=atkPointer!==null&&atkHold===(btn.i==='tw'?2:1);
@@ -1420,10 +1406,7 @@ function draw3d(me){
 init3d();
 
 /* ---------- Màn hình và vòng lặp ---------- */
-function show(id){
-  for(const s of ['menu','wait','pick','end','shop'])$(s).classList.toggle('hide',s!==id);
-  if(id!==null)$('recbar').classList.add('hide');else refreshRecBar();
-}
+function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classList.toggle('hide',s!==id)}
 
 /* ---------- Vàng & Cửa hàng ---------- */
 const ITEMS={
@@ -1456,10 +1439,6 @@ function buildOrder(me){
   const owned=id=>me.bought&&me.bought[id]>0;
   const b=build.filter(id=>ITEMS[id]&&!owned(id));
   return [...b,...Object.keys(ITEMS).filter(id=>!b.includes(id)&&!owned(id))];
-}
-function quickRecs(me){
-  if(!me||ownedCount(me)>=MAX_ITEMS)return[];
-  return buildOrder(me).filter(id=>(me.gold||0)>=ITEMS[id].price).slice(0,3);
 }
 function buildShop(){
   [...$('shopTabs').children].forEach(b=>{b.onclick=()=>{shopTab=b.dataset.tab;selItem=null;selSlot=-1;refreshShop()}});
@@ -1510,7 +1489,7 @@ function refreshShop(){
     det.querySelector('.sellbtn').onclick=()=>{sell(id);selSlot=-1;refreshShop()};
   }else if(shopTab==='build'){
     const rows=build.map((id,i)=>`<div class="build-row"><span class="no">${i+1}</span><span>${ITEMS[id].icon} <b>${ITEMS[id].n}</b> 💰${ITEMS[id].price}</span><button class="rm" data-rm="${id}">✕</button></div>`).join('');
-    det.innerHTML=`<div class="big">🛠️</div><h2>Soạn đồ đề cử (${build.length}/6)</h2><div class="desc">${build.length?rows:'Chưa chọn món nào — bấm món bên trái để thêm vào build.'}</div><div class="hint">Ra ngoài trận: món đề cử đủ vàng (theo đúng thứ tự build này) sẽ hiện ở góc trên-trái để bấm mua nhanh, không cần mở shop.</div>`;
+    det.innerHTML=`<div class="big">🛠️</div><h2>Soạn đồ đề cử (${build.length}/6)</h2><div class="desc">${build.length?rows:'Chưa chọn món nào — bấm món bên trái để thêm vào build.'}</div><div class="hint">Thứ tự trong soạn đồ này là thứ tự các món hiện trong tab Đề cử.</div>`;
     det.querySelectorAll('.rm').forEach(b=>{b.onclick=()=>toggleBuild(b.dataset.rm)});
   }else if(selItem&&ITEMS[selItem]){
     const it=ITEMS[selItem],full=ownedCount(me)>=MAX_ITEMS,noGold=(me.gold||0)<it.price;
@@ -1526,19 +1505,6 @@ function refreshShop(){
     d.textContent=it?it.icon:'·';
   });
 }
-function refreshRecBar(){
-  const bar=$('recbar');
-  if(!G||G.over){bar.classList.add('hide');return}
-  const me=byId(G.me);
-  const recs=quickRecs(me);
-  if(!recs.length){bar.classList.add('hide');bar.innerHTML='';return}
-  bar.classList.remove('hide');
-  bar.innerHTML='<div class="lbl">⭐ Trang bị đề cử — đủ vàng, bấm mua nhanh</div>'+recs.map(id=>{
-    const it=ITEMS[id],bi=build.indexOf(id);
-    return `<button class="recbtn" data-buy="${id}"><span class="ic">${it.icon}</span><span>${bi>=0?'#'+(bi+1)+' ':''}${it.n}<br><span class="pr">💰${it.price}</span></span></button>`;
-  }).join('');
-  bar.querySelectorAll('[data-buy]').forEach(b=>{b.onclick=()=>buy(b.dataset.buy)});
-}
 function selectSlot(k){
   const me=byId(G.me),ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
   if(!ownedIds[k])return;
@@ -1553,13 +1519,13 @@ function buy(id){
   if(ownedCount(me)>=MAX_ITEMS||(me.gold||0)<it.price)return;
   me.gold-=it.price;me.bought[id]=1;it.apply(me);
   if(selItem===id)selItem=null;
-  refreshShop();refreshRecBar();
+  refreshShop();
 }
 function sell(id){
   const me=byId(G.me),it=ITEMS[id];
   if(!me.bought[id]||me.bought[id]<=0)return;
   me.bought[id]--;me.gold=Math.min(9999,(me.gold||0)+Math.round(it.price*.5));it.un(me);
-  refreshShop();refreshRecBar();
+  refreshShop();
 }
 for(const [id,h] of Object.entries(HEROES)){
   const c=document.createElement('button');c.className='card';c.dataset.id=id;
@@ -1587,7 +1553,7 @@ function finish(){
   $('endInfo').textContent=`Hạ gục ${me.kills} · Bị hạ ${me.deaths} · Cấp ${me.lv} · Máy cấp ${b.lv}`;
   show('end');
 }
-let last=0,ended=false,shopT=0,recT=0;
+let last=0,ended=false,shopT=0;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(G){
@@ -1597,7 +1563,6 @@ function loop(now){
       step(dt,{x,y,attack:atkPointer!==null||keys.Space});ended=false;
     }
     if(!$('shop').classList.contains('hide')){shopT+=dt;if(shopT>.25){shopT=0;refreshShop()}}
-    recT+=dt;if(recT>.5){recT=0;refreshRecBar()}
     if(aim&&(G.over||byId(G.me).dead))aim=null;
     if(V)draw3d(byId(G.me));else draw();
     if(G.over&&!ended){ended=true;finish()}
