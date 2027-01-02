@@ -21,7 +21,30 @@ button:disabled{opacity:.4}
 .card.act{width:190px;padding:10px}.buybtn,.sellbtn{display:block;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;font-weight:700;background:#e8b84a;color:#1c1502}.sellbtn{background:#c0574d;color:#fff}.buybtn:disabled,.sellbtn:disabled{opacity:.4}
 .sect{font-size:14px;color:#8fa79b;margin-top:4px}
 .hide{display:none!important}
-#shop{background:rgba(13,24,20,.88)}
+#shop{background:rgba(13,24,20,.88);justify-content:flex-start;padding:10px 14px 0}
+#shop h1{font-size:20px;margin:2px 0}
+.shop-top{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:860px;gap:8px}
+.shop-top p{margin:0;text-align:left}
+#shopClose{padding:8px 14px;border-radius:10px;white-space:nowrap}
+#shopItems{width:100%;max-width:860px;justify-content:flex-start;gap:8px}
+.shop-grid{width:100%}
+.scard{flex:1 1 150px;max-width:205px;background:#16261f;border:2px solid #2d463a;border-radius:12px;padding:8px;text-align:left;position:relative}
+.scard .ic{font-size:26px;line-height:1}
+.scard b{display:block;font-size:14px;margin:4px 0 2px}
+.scard small{display:block;color:#b7cabf;font-size:11.5px;line-height:1.45;min-height:34px}
+.scard .pr{color:#ffd75e;font-weight:700;font-size:13px;margin:4px 0 6px}
+.scard .buybtn{margin-top:0;padding:7px 10px;font-size:13px}
+.scard.owned{border-color:#e8b84a;background:#263c30;opacity:.92}
+.scard.owned .tag{position:absolute;top:6px;right:6px;background:#e8b84a;color:#1c1502;font-size:10px;font-weight:700;border-radius:6px;padding:2px 6px}
+.invbar{width:100%;max-width:860px;background:#101d17;border-top:2px solid #2d463a;padding:8px 10px calc(8px + env(safe-area-inset-bottom));margin-top:auto}
+.invbar .lbl{font-size:12px;color:#8fa79b;margin-bottom:6px;text-align:left}
+.invslots{display:flex;gap:8px;justify-content:center}
+.invslot{width:52px;height:52px;border-radius:10px;border:2px solid #3a5546;background:#0007;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;color:#ffffff33;cursor:default}
+.invslot.full{border-color:#e8b84a;background:#2a4a3a;cursor:pointer}
+.invslot.full small{font-size:9px;color:#ffe27a;line-height:1}
+.invslot.sel{outline:3px solid #7fe7ff}
+#sellBox{margin-top:8px;font-size:13px;color:#cfd8dc}
+#sellBox .sellbtn{display:inline-block;width:auto;padding:6px 16px;margin:0 0 0 8px}
 </style>
 </head>
 <body>
@@ -44,13 +67,17 @@ button:disabled{opacity:.4}
 </div>
 <div id="end" class="screen hide"><h1 id="endTitle"></h1><p id="endInfo"></p><button id="again">Chơi lại</button></div>
 <div id="shop" class="screen hide">
-  <h1>🛒 Cửa hàng</h1>
-  <p id="shopGold"></p>
-  <p class="sect">Mỗi món mua 1 lần duy nhất · tối đa 6 món · ⚠️ Trận đấu KHÔNG dừng khi mở shop</p>
-  <div class="cards" id="shopItems"></div>
-  <p class="sect">🎒 Đã mua (<span id="ownCount"></span>/6) — bán lại được 50% giá</p>
-  <div class="cards" id="ownedItems"></div>
-  <button id="shopClose">Đóng — trở lại trận đấu (B)</button>
+  <div class="shop-top">
+    <div><h1 style="text-align:left">🛒 Cửa hàng</h1><p id="shopGold"></p></div>
+    <button id="shopClose">Đóng (B)</button>
+  </div>
+  <p class="sect" style="width:100%;max-width:860px;text-align:left">Trang bị đề cử · mỗi món mua 1 lần · ⚠️ Trận đấu KHÔNG dừng khi mở shop</p>
+  <div class="cards shop-grid" id="shopItems"></div>
+  <div class="invbar">
+    <div class="lbl">🎒 Trang bị của bạn (<span id="ownCount">0</span>/6) — bấm vào ô đã có đồ để bán lại 50% giá</div>
+    <div class="invslots" id="invSlots"></div>
+    <div id="sellBox"></div>
+  </div>
 </div>
 </div>
 
@@ -599,15 +626,14 @@ function hud(me){
   if(joy.id!==null){circle(joy.ox,joy.oy,55,'#fff2','#fff6');circle(joy.ox+joy.x*50,joy.oy+joy.y*50,24,'#fffa')}
   else{circle(90+safeL,H-85-safeB,55,'#fff1','#fff4');text('Di chuyển',90+safeL,H-85-safeB,13)}
   const h=HEROES[me.type];
+  // Ngoài trận chỉ hiện icon trang bị ĐÃ mua (không bày ô trống); 6 ô trang bị nằm trong shop
   const ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
-  const slotY=H-158-safeB, slotS=32;
-  for(let s=0;s<MAX_ITEMS;s++){
-    const sx=12+safeL+s*(slotS+6), it=ownedIds[s]?ITEMS[ownedIds[s]]:null;
-    ctx.fillStyle=it?'#2a4a3acc':'#0009';ctx.fillRect(sx,slotY,slotS,slotS);
-    ctx.strokeStyle=it?'#ffe27a':'#ffffff44';ctx.lineWidth=it?2:1;ctx.strokeRect(sx,slotY,slotS,slotS);
-    if(it)text(it.icon,sx+slotS/2,slotY+slotS/2,17);
-  }
-  text('Trang bị '+ownedIds.length+'/6',12+safeL+3*(slotS+6)-3,slotY-10,10,'#cfd8dc');
+  ownedIds.forEach((id,i)=>{
+    const sx=12+safeL+i*36, sy=H-150-safeB;
+    ctx.fillStyle='#2a4a3acc';ctx.fillRect(sx,sy,32,32);
+    ctx.strokeStyle='#ffe27a';ctx.lineWidth=2;ctx.strokeRect(sx,sy,32,32);
+    text(ITEMS[id].icon,sx+16,sy+16,17);
+  });
   for(const btn of buttons()){
     if(btn.i==='tw'||btn.i==='lm'){
       const on=atkPointer!==null&&atkHold===(btn.i==='tw'?2:1);
@@ -1377,36 +1403,60 @@ const ITEMS={
 };
 const MAX_ITEMS=6; // tổng 6 ô trang bị, giá cố định không tăng
 const ownedCount=h=>Object.values(h.bought).reduce((a,b)=>a+b,0);
+let selSlot=-1; // ô trang bị đang chọn để bán trong shop
 function buildShop(){
   $('shopItems').innerHTML='';
   for(const id in ITEMS){
     const it=ITEMS[id],d=document.createElement('div');
-    d.className='card act';d.dataset.id=id;
-    d.innerHTML=`<b>${it.icon} ${it.n}</b><small>${it.d}<br>Giá: ${it.price} vàng</small><button class="buybtn">Mua</button>`;
+    d.className='scard';d.dataset.id=id;
+    d.innerHTML=`<div class="ic">${it.icon}</div><b>${it.n}</b><small>${it.d}</small><div class="pr">💰 ${it.price}</div><button class="buybtn">Mua</button>`;
     d.querySelector('.buybtn').onclick=()=>buy(id);
     $('shopItems').appendChild(d);
+  }
+  $('invSlots').innerHTML='';
+  for(let s=0;s<MAX_ITEMS;s++){
+    const d=document.createElement('div');
+    d.className='invslot';d.dataset.slot=s;d.textContent='·';
+    d.onclick=()=>selectSlot(s);
+    $('invSlots').appendChild(d);
   }
 }
 function refreshShop(){
   const me=byId(G.me);
-  $('shopGold').textContent='💰 Vàng của bạn: '+Math.floor(me.gold||0);
+  $('shopGold').textContent='💰 '+Math.floor(me.gold||0)+' vàng';
   $('ownCount').textContent=ownedCount(me);
   for(const d of $('shopItems').children){
     const id=d.dataset.id,full=ownedCount(me)>=MAX_ITEMS,own=me.bought&&me.bought[id]>0,noGold=(me.gold||0)<ITEMS[id].price;
     const bb=d.querySelector('.buybtn');
     bb.disabled=own||full||noGold;
     bb.textContent=own?'Đã mua ✓':full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua';
+    d.classList.toggle('owned',!!own);
+    let tag=d.querySelector('.tag');
+    if(own&&!tag){tag=document.createElement('span');tag.className='tag';tag.textContent='ĐÃ MUA';d.appendChild(tag)}
+    if(!own&&tag)tag.remove();
   }
-  const own=$('ownedItems');own.innerHTML='';
-  for(const id in ITEMS){
-    const n=me.bought[id];if(!n)continue;
-    const it=ITEMS[id],d=document.createElement('div');
-    d.className='card act';
-    d.innerHTML=`<b>${it.icon} ${it.n}</b><small>Đang giữ: ${n}<br>Bán: +${Math.round(it.price*.5)} vàng</small><button class="sellbtn">Bán 1</button>`;
-    d.querySelector('.sellbtn').onclick=()=>sell(id);
-    own.appendChild(d);
+  // Thanh 6 ô trang bị ở đáy shop: ô trống hiện sẵn, món đã mua nằm trong ô
+  const ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
+  [...$('invSlots').children].forEach((d,s)=>{
+    const it=ownedIds[s]?ITEMS[ownedIds[s]]:null;
+    d.classList.toggle('full',!!it);
+    d.classList.toggle('sel',!!it&&s===selSlot);
+    d.innerHTML=it?`${it.icon}<small>${it.n}</small>`:'·';
+  });
+  const sb=$('sellBox');sb.innerHTML='';
+  if(selSlot>=0&&ownedIds[selSlot]){
+    const id=ownedIds[selSlot],it=ITEMS[id];
+    sb.innerHTML=`${it.icon} <b>${it.n}</b> — bán lại +${Math.round(it.price*.5)} vàng`;
+    const b=document.createElement('button');b.className='sellbtn';b.textContent='Bán';
+    b.onclick=()=>{sell(id);selSlot=-1;refreshShop()};
+    sb.appendChild(b);
   }
-  if(!own.children.length)own.innerHTML='<p style="color:#8fa79b">Chưa có trang bị nào</p>';
+}
+function selectSlot(s){
+  const me=byId(G.me),ownedIds=Object.keys(ITEMS).filter(id=>me.bought&&me.bought[id]>0);
+  if(!ownedIds[s])return;
+  selSlot=selSlot===s?-1:s;
+  refreshShop();
 }
 function openShop(){if(!G||G.over)return;refreshShop();show('shop')} // KHÔNG pause: trận vẫn chạy khi mua đồ
 function closeShop(){if(!G)return;show(null)}
