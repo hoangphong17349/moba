@@ -571,7 +571,7 @@ addEventListener('blur',()=>aim=null);
 const cancelBtn=()=>({x:W-70-safeR,y:safeT+84,r:30});
 function startAim(i,id,x,y){if(G&&G.paused)return;const me=byId(G.me);if(alive(me)&&skillReady(me,i)&&!aim)aim={i,id,ox:x,oy:y,dir:null,cancel:false}}
 function startSpellAim(id,x,y){if(G&&G.paused)return;const me=byId(G.me);if(!me||me.spell!=='flash'||!alive(me)||me.stun>0||me.spc>0||aim)return;aim={i:'sp',id,ox:x,oy:y,dir:null,cancel:false}}
-function endAim(){if(!G.over&&!aim.cancel){if(aim.i==='sp')useSpell(byId(G.me),aim.dir);else cast(byId(G.me),aim.i,aim.dir)}aim=null}
+function endAim(){if(!aim)return;const a=aim;aim=null;try{if(G&&!G.over&&!a.cancel){if(a.i==='sp')useSpell(byId(G.me),a.dir);else cast(byId(G.me),a.i,a.dir)}}catch(e){console.error(e)}}
 addEventListener('resize',()=>{joy.id=atkPointer=null;joy.x=joy.y=0});
 function buttons(){
   const bx=W-68-safeR,by=H-66-safeB;
@@ -582,7 +582,7 @@ function buttons(){
     {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}, // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
     {i:'sh',x:70+safeL,y:safeT+66,r:25},{i:'st',x:128+safeL,y:safeT+66,r:25}]; // nút Cửa hàng + nút Thông số (góc trên-trái)
 }
-cv.addEventListener('pointerdown',e=>{
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(err){}
   if(!G||G.over)return;
   const p=local(e);
   const b=buttons().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<b.r+6);
@@ -742,8 +742,9 @@ function hud(me){
   }
   if(aim){
     const c=cancelBtn();circle(c.x,c.y,c.r,aim.cancel?'#e0483c':'#000a','#fff9');text('Huỷ',c.x,c.y,14);
-    const o=plan(me,aim.i,aim.dir);
-    text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'||o.s.t==='recall'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
+    if(aim.i==='sp'){text(aim.cancel?'Thả để HUỶ Tốc Biến':'Kéo để ngắm hướng, thả để lướt',W/2,safeT+62,14,aim.cancel?'#ff8a80':'#ffe27a')}
+    else{const o=plan(me,aim.i,aim.dir);
+    text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'||o.s.t==='recall'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80')}
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
   else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng · nút 📊: Thông số',W/2,safeT+70,13);
