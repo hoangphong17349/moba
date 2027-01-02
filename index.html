@@ -580,7 +580,7 @@ function buttons(){
   return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+42,y:by-68,r:21},{i:'lm',x:bx-60,y:by+48,r:20},
     {i:0,x:bx-112,y:by+6,r:30},{i:1,x:bx-98,y:by-84,r:30},{i:2,x:bx-14,y:by-120,r:32},
     {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}, // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
-    {i:'sh',x:70+safeL,y:safeT+66,r:25},{i:'st',x:128+safeL,y:safeT+66,r:25}]; // nút Cửa hàng + nút Thông số (góc trên-trái)
+    {i:'sh',x:70+safeL,y:safeT+66,r:25}]; // nút Cửa hàng (góc trên-trái)
 }
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(err){}
   if(!G||G.over)return;
@@ -594,7 +594,6 @@ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catc
     else if(b.i==='sp'){if(byId(G.me).spell==='flash')startSpellAim(e.pointerId,b.x,b.y);else useSpell(byId(G.me))}
     else if(b.i==='h')useHeal(byId(G.me))
     else if(b.i==='sh')openShop()
-    else if(b.i==='st')openStats()
     else startAim(b.i,e.pointerId,b.x,b.y);
     return
   }
@@ -650,11 +649,6 @@ function hud(me){
       text('💰',btn.x,btn.y,16);
       continue;
     }
-    if(btn.i==='st'){
-      circle(btn.x,btn.y,btn.r,'#1d3a4ddd','#7fe7ff');
-      text('📊',btn.x,btn.y,15);
-      continue;
-    }
     if(btn.i==='h'){
       const c=me.heal>0;
       circle(btn.x,btn.y,btn.r,c?'#333d':'#1f7a4add','#fff9');
@@ -688,7 +682,7 @@ function hud(me){
   }
   if(me.dead)text('Bạn hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
   else if(b.dead>0&&!aim)text('Đối phương hồi sinh sau '+Math.ceil(b.dead)+' giây',W/2,safeT+62,14,'#ff8a80');
-  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng · nút 📊: Thông số',W/2,safeT+70,13);
+  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng · chạm thanh điểm K/D trên cùng: Thông số',W/2,safeT+70,13);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
