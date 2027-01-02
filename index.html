@@ -625,7 +625,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.id=atkPointer
 const TEAM=['#4aa8ff','#ff6257'];
 function circle(x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,7);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
 function text(t,x,y,size,color='#fff'){ctx.font=`700 ${size}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(t,x,y)}
-function bar(x,y,w,p,c,sh){ctx.fillStyle='#000a';ctx.fillRect(x-w/2,y,w,6);ctx.fillStyle=c;ctx.fillRect(x-w/2,y,w*clamp(p,0,1),6);if(sh>0){const sw=w*clamp(sh,0,1);ctx.fillStyle='#ffffff';ctx.fillRect(x-w/2+w*clamp(p,0,1),y,Math.min(sw,w-w*clamp(p,0,1)),6);ctx.fillStyle='#e8f6ffcc';ctx.fillRect(x-w/2+w*clamp(p,0,1),y,Math.min(sw,w-w*clamp(p,0,1)),2)}}
+function bar(x,y,w,p,c,sh){ctx.fillStyle='#000a';ctx.fillRect(x-w/2,y,w,6);ctx.fillStyle=c;ctx.fillRect(x-w/2,y,w*clamp(p,0,1),6);if(sh>0){const hpw=w*clamp(p,0,1),sw=Math.min(w*clamp(sh,0,1),hpw);ctx.fillStyle='#ffffff';ctx.fillRect(x-w/2,y,sw,6);ctx.fillStyle='#ffffff55';ctx.fillRect(x-w/2,y,sw,2)}}
 function draw(){
   const me=byId(G.me);
   const vw=W/S,vh=H/S;
