@@ -1116,9 +1116,10 @@ function makeArcherKit(T,scene){
       hips.position.y=HIP+(walking?Math.abs(Math.cos(runT))*2:br*.4);
       torso.rotation.set(walking?.16:0,walking?s*.12:0,0);head.rotation.set(walking?-.06:br*.03,0,0);
       legs.forEach((l,i)=>{const w=i?-s:s;l.hip.rotation.x=walking?w*.8:(i?-.1:.08);l.knee.rotation.x=walking?Math.max(0,(i?-1:1)*Math.cos(runT))*1.1:.06;l.hip.rotation.z=walking?0:(i?.06:-.06)});
-      // tư thế cầm cung sẵn sàng
-      left.sho.rotation.set(-1.3,0,.4);left.elbow.rotation.x=-.2;
-      right.sho.rotation.set(-.85,0,.25);right.elbow.rotation.x=-1.55;right.hand.rotation.set(0,0,0);
+      // tư thế cầm cung sẵn sàng + tay đung đưa theo nhịp chạy (tay trái giữ cung nên chỉ rung nhẹ)
+      const armSwing=walking?s:0;
+      left.sho.rotation.set(-1.3+armSwing*.07,0,.4+armSwing*.05);left.elbow.rotation.x=-.2+armSwing*.1;
+      right.sho.rotation.set(-.85+armSwing*.5,armSwing*.12,.25);right.elbow.rotation.x=-1.55+armSwing*.45;right.hand.rotation.set(armSwing*.25,0,0);
       if(!act)return;
       if(act==='atk'){ // kéo cung rồi thả
         const draw=ease(Math.min(1,p/.42)),rel=ease((p-.6)/.3);
