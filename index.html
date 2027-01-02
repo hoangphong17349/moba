@@ -60,9 +60,9 @@ button:disabled{opacity:.4}
 .stab.on{background:#e8b84a;color:#1c1502;border-color:#e8b84a}
 .scard .btag{display:block;font-size:9.5px;color:#7fe7ff;font-weight:700;margin-top:2px;min-height:12px}
 .scard.owned{border-color:#e8b84a}
-#quickbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(58px + env(safe-area-inset-top));display:flex;gap:8px;z-index:2}
+#quickbar{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(100px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;z-index:2}
 #quickbar.hide{display:none}
-.qbtn{background:#101d17ee;border:2px solid #e8b84a;color:#eef5f0;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
+.qbtn{background:#101d17d9;border:1.5px solid #e8b84a;color:#eef5f0;border-radius:9px;padding:4px 8px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;line-height:1.25;box-shadow:0 1px 5px #0008}
 .qbtn .qp{color:#ffd75e}
 .qbtn.pre{border-color:#7fe7ff}
 @media (max-width:640px){.shop-right{padding:10px}.shop-right .big{font-size:28px}#shopItems{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}.shop-tabs{width:78px;flex-basis:78px}}
@@ -1480,11 +1480,11 @@ function refreshShop(){
     det.querySelector('.sellbtn').onclick=()=>{sell(id);selSlot=-1;refreshShop()};
   }else if(selItem&&ITEMS[selItem]){
     const it=ITEMS[selItem],full=ownedCount(me)>=MAX_ITEMS,noGold=(me.gold||0)<it.price,isPre=me.pre===selItem,own=!!(me.bought&&me.bought[selItem]>0);
-    det.innerHTML=`<div class="big">${it.icon}</div><h2>${it.n}</h2><div class="desc">${it.d}${it.pas?'<br>Nội tại: '+it.pas+' (chỉ tính 1 lần)':''}${own?'<br><b style="color:#ffd75e">✓ ĐÃ MUA — đang nằm trong túi đồ bên dưới.</b>':''}</div><div class="pr">💰 ${it.price} vàng</div><button class="buybtn">${own?'✓ Đã mua rồi':full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua ngay'}</button><button class="prebtn">${isPre?'✓ Đang đặt trước — bấm để hủy':'⏳ Đặt trước món này'}</button><div class="hint">${own?'Bấm ô trang bị ở đáy shop để bán lại 50% giá. Món ở tab Đề cử mua rồi sẽ biến mất hẳn, còn ở các tab khác chỉ đánh dấu đã mua.':full?'Bán bớt 1 món ở thanh dưới rồi mua tiếp.':'Đặt trước: món này được ưu tiên trong 2 nút Mua nhanh ngoài trận khi đủ tiền. Mua xong tự quay lại lộ trình Đề cử.'}</div>`;
+    det.innerHTML=`<div class="big">${it.icon}</div><h2>${it.n}</h2><div class="desc">${it.d}${it.pas?'<br>Nội tại: '+it.pas+' (chỉ tính 1 lần)':''}${own?'<br><b style="color:#ffd75e">✓ ĐÃ MUA — đang nằm trong túi đồ bên dưới.</b>':''}</div><div class="pr">💰 ${it.price} vàng</div><button class="buybtn">${own?'✓ Đã mua rồi':full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua ngay'}</button><button class="prebtn">${isPre?'✓ Đang đặt trước — bấm để hủy':'⏳ Đặt trước món này'}</button><div class="hint">${own?'Bấm ô trang bị ở đáy shop để bán lại 50% giá. Món ở tab Đề cử mua rồi sẽ biến mất hẳn, còn ở các tab khác chỉ đánh dấu đã mua.':full?'Bán bớt 1 món ở thanh dưới rồi mua tiếp.':'Đặt trước (chỉ 1 món duy nhất): khi đủ vàng, gợi ý ngoài trận CHỈ hiện món này. Mua xong tự quay lại lộ trình Đề cử.'}</div>`;
     const bb=det.querySelector('.buybtn');bb.disabled=own||full||noGold;bb.onclick=()=>buy(selItem);
     det.querySelector('.prebtn').onclick=()=>setPre(selItem);
   }else{
-    det.innerHTML=`<div class="big">🛒</div><h2>Chọn trang bị</h2><div class="desc">Bấm vào 1 món bên trái để xem tên, giá, chỉ số, nội tại và mua ngay.</div><div class="hint">Chỉ tab Đề cử mới mất món khi mua (bán cũng không hiện lại). Các tab khác giữ nguyên món, chỉ đánh dấu ✓ ĐÃ MUA. Đặt trước 1 món để nó được ưu tiên trong 2 nút Mua nhanh ngoài trận.</div>`;
+    det.innerHTML=`<div class="big">🛒</div><h2>Chọn trang bị</h2><div class="desc">Bấm vào 1 món bên trái để xem tên, giá, chỉ số, nội tại và mua ngay.</div><div class="hint">Chỉ tab Đề cử mới mất món khi mua (bán cũng không hiện lại). Các tab khác giữ nguyên món, chỉ đánh dấu ✓ ĐÃ MUA. Đặt trước 1 món duy nhất: khi đủ vàng gợi ý ngoài trận chỉ hiện món đó.</div>`;
   }
   [...$('invSlots').children].forEach((d,k)=>{
     const it=ownedIds[k]?ITEMS[ownedIds[k]]:null;
@@ -1522,15 +1522,16 @@ function sell(id){
 function setPre(id){
   const me=byId(G.me);
   if(!ITEMS[id]||me.bought[id]>0)return;
-  me.pre=me.pre===id?null:id; // chỉ đặt trước 1 món, bấm lại để hủy
+  me.pre=me.pre===id?null:id; // CHỈ 1 món đặt trước duy nhất: đặt món mới thì thay món cũ, bấm lại đúng món đó để hủy
   refreshShop();refreshQuick(true);
 }
 function quickList(me){
   if(!me||ownedCount(me)>=MAX_ITEMS)return []; // túi đầy 6 ô thì ẩn hết
-  const cands=[];
-  if(me.pre&&ITEMS[me.pre]&&!(me.bought&&me.bought[me.pre]))cands.push(me.pre); // ưu tiên món đặt trước
-  for(const id of recList(me))if(!cands.includes(id))cands.push(id); // còn lại theo lộ trình Đề cử
-  return cands.filter(id=>(me.gold||0)>=ITEMS[id].price&&!pasTaken(me,id)).slice(0,2); // tối đa 2 nút, chỉ hiện khi đủ tiền + nội tại chưa trùng
+  const afford=id=>(me.gold||0)>=ITEMS[id].price&&!pasTaken(me,id);
+  // Có đặt trước: gợi ý CHỈ hiện duy nhất món đặt trước đó khi đủ vàng (thiếu vàng thì ẩn hẳn, không hiện món Đề cử thay thế)
+  if(me.pre&&ITEMS[me.pre]&&!(me.bought&&me.bought[me.pre]))return afford(me.pre)?[me.pre]:[];
+  // Không đặt trước: tối đa 2 nút theo lộ trình Đề cử, chỉ hiện món đủ tiền
+  return recList(me).filter(afford).slice(0,2);
 }
 let quickSig='';
 function refreshQuick(force){
@@ -1545,7 +1546,7 @@ function refreshQuick(force){
   for(const id of ids){
     const it=ITEMS[id],b=document.createElement('button');
     b.className='qbtn'+(me.pre===id?' pre':'');
-    b.innerHTML=`${it.icon} <span>${it.n}</span> <span class="qp">💰${it.price}</span>`;
+    b.innerHTML=`${it.icon} <span>${it.n}</span> <span class="qp">${it.price}💰</span>`;
     b.onclick=()=>buy(id);
     bar.appendChild(b);
   }
