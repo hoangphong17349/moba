@@ -67,7 +67,7 @@ const HEROES={
     skills:[{n:'Cầu Lửa',cd:7,d:'Nổ AoE theo hướng ngắm'},{n:'Khiên Băng',cd:12,d:'Tạo khiên chặn sát thương'},{n:'Thiên Lôi',cd:30,d:'Sét giáng xuống vùng chỉ định'}]},
   assassin:{name:'Sát Thủ',icon:'🗡️',desc:'Cận chiến, sốc dame, ám sát',hp:620,atk:72,range:80,spd:215,acd:.65,
     skills:[{n:'Đâm Lén',cd:6,d:'Lao tới đâm mục tiêu'},{n:'Bóng Ma',cd:10,d:'Lướt nhanh, tàng hình 1.5s'},{n:'Huyết Trảm',cd:28,d:'Nhảy bổ kết liễu, gây choáng'}]},
-  yi:{name:'Thương Ảnh',icon:'🌪️',desc:'Cận chiến, nhặt lao cường hóa',hp:660,atk:62,range:85,spd:202,acd:.78,
+  yi:{name:'Yi',icon:'🌪️',desc:'Cận chiến, nhặt lao cường hóa',hp:660,atk:62,range:85,spd:202,acd:.78,
     skills:[{n:'Tán Lao Ảnh',cd:8,d:'Ném 3 lao 3 hướng, cắm đất 5s — nhặt để cường hóa đòn đánh xa'},{n:'Xuyên Ảnh Bộ',cd:6,d:'Lướt qua kẻ địch, nhặt lao trên đường đi'},{n:'Vô Thương Kim Thân',cd:35,d:'Bất tử 3s, miễn khống chế'}]}
 };
 let G=null, pickId=null, pickSpell='flash';
@@ -501,7 +501,11 @@ function draw(){
   for(let x=60;x<MW;x+=110){circle(x,55+(x%3)*8,34,'#24472f');circle(x+40,MH-55-(x%4)*6,34,'#24472f')}
   circle(90,MID,100,'#4aa8ff33');circle(MW-90,MID,100,'#ff625733');
   for(const z of G.zones)circle(z.x,z.y,z.r,TEAM[z.team]+'44',TEAM[z.team]);
-  for(const sp of (G.spears||[])){ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(Math.atan2(sp.dy||0,sp.dx||1));ctx.strokeStyle=TEAM[sp.team];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.stroke();ctx.fillStyle='#eef4f8';ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(10,-6);ctx.lineTo(10,6);ctx.fill();ctx.restore()}
+  for(const sp of (G.spears||[])){
+    circle(sp.x,sp.y,42,TEAM[sp.team]+'33',TEAM[sp.team]);
+    ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(Math.atan2(sp.dy||0,sp.dx||1));ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(14,0);ctx.stroke();ctx.strokeStyle=TEAM[sp.team];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(14,0);ctx.stroke();ctx.fillStyle='#eef4f8';ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(12,-7);ctx.lineTo(12,7);ctx.fill();ctx.restore();
+    circle(sp.x,sp.y,6,'#ffe27a','#fff');
+  }
   for(const u of G.units){
     if(u.dead)continue;
     const c=TEAM[u.team];
@@ -1267,7 +1271,12 @@ function init3d(){
         for(const [p,o] of [[fxRing,k],[fxDisc,k*.4]]){const m=p.get();m.material.color.set(p===fxRing?'#ffffff':TEAM[f.team]);m.material.opacity=o;m.scale.set(rr,rr,1);m.position.set(f.x,p===fxRing?4:3,f.y)}
       }
       if(aim&&!me.dead)showAim(me);
-      for(const sp of (G.spears||[])){const m=tips.get();m.material.color.set(TEAM[sp.team]);m.scale.set(7,30,7);m.position.set(sp.x,16,sp.y);m.rotation.set(.5,Math.atan2(sp.dx||0,sp.dy||1),0)}
+      for(const sp of (G.spears||[])){
+        const disc=zoneDisc.get();disc.material.color.set(TEAM[sp.team]);disc.position.set(sp.x,3,sp.y);disc.scale.set(42,42,1);
+        const ring=aimRing.get();ring.material.color.set(TEAM[sp.team]);ring.position.set(sp.x,4,sp.y);ring.scale.set(42,42,1);
+        const shaft=shafts.get();shaft.material.color.set('#c98a45');shaft.scale.set(5,34,5);shaft.position.set(sp.x,17,sp.y);shaft.rotation.set(.35,Math.atan2(sp.dx||0,sp.dy||1),0);
+        const tip=tips.get();tip.material.color.set('#eef4f8');tip.scale.set(8,18,8);tip.position.set(sp.x+(sp.dx||0)*10,36,sp.y+(sp.dy||0)*10);tip.rotation.set(.35+Math.PI/2,0,-Math.atan2(sp.dy||0,sp.dx||0));
+      }
       [arrows,orbs,zoneDisc,fxRing,fxDisc,rain,slash,aimRange,aimRing,aimDisc,aimLine,tips,shafts].forEach(p=>p.hide());
       r.render(scene,cam);
     }

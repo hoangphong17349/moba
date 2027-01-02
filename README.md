@@ -10,7 +10,7 @@ Game MOBA đấu 1vs1 với máy, chạy **hoàn toàn offline trong 1 file HTML
   - 🏹 **Cung Thủ** — tầm xa cơ động: Xuyên, Lộn, Mưa tên (làm chậm)
   - 🔮 **Pháp Sư** *(mới)* — tầm xa nổ AoE: Cầu Lửa, Khiên Băng (khiên chặn dame), Thiên Lôi
   - 🗡️ **Sát Thủ** *(mới)* — cận chiến sốc dame: Đâm Lén, Bóng Ma (lướt + tàng hình 1.5s), Huyết Trảm (choáng)
-  - 🌪️ **Thương Ảnh (Yi)** — cận chiến nhặt lao: Q Tán Lao Ảnh ném 3 lao 3 hướng với hitbox tròn rộng, cắm đất 5s; nhặt lao thì đòn đánh tiếp theo đánh xa hơn, ném lao thẳng vào địch (160% công, giảm 1s hồi chiêu cả 3 chiêu, hồi 2% HP), W Xuyên Ảnh Bộ lướt nhặt lao, E Vô Thương Kim Thân bất tử 3s miễn khống chế
+  - 🌪️ **Yi** — cận chiến nhặt lao: Q Tán Lao Ảnh ném 3 lao 3 hướng với hitbox tròn rộng, cắm đất 5s (hiện vòng tròn bán kính quanh lao); nhặt lao thì đòn đánh tiếp theo đánh xa hơn, ném lao thẳng vào địch (160% công, giảm 1s hồi chiêu cả 3 chiêu, hồi 2% HP), W Xuyên Ảnh Bộ lướt nhặt lao, E Vô Thương Kim Thân bất tử 3s miễn khống chế
   - Bot địch sẽ random 1 trong 4 tướng còn lại
 - **💰 Vàng & Cửa hàng (mới)**: ăn lính/tướng/trụ + vàng sàn sinh (4 vàng/s), mua 3 món — ⚔️ Kiếm Bão (+15 công), 🛡️ Giáp Đá (+150 máu), 👟 Giày Gió (+25 tốc) — mỗi món mua tối đa 3 lần, giá tăng mỗi lần mua. Máy cũng biết đi shopping!
 - **Bổ trợ**: chọn 1 trong 4 trước trận (Tốc Biến / Tốc Hành / Bộc Phá / Cấp Cứu)
