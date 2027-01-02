@@ -39,6 +39,9 @@ button:disabled{opacity:.4}
 .scard .pr{color:#ffd75e;font-weight:700;font-size:11px;margin-top:2px}
 .scard.sel{border-color:#7fe7ff;background:#1d3a4d}
 .scard.cant{opacity:.45}
+.scard.owned{opacity:.62;border-color:#e8b84a}
+.scard.owned .ic{filter:grayscale(.55)}
+.scard .owntag{display:block;font-size:10px;color:#ffd75e;font-weight:700;margin-top:2px;min-height:13px}
 .shop-right{flex:1.25 1 0;min-width:0;background:#101d17;border:2px solid #2d463a;border-radius:12px;padding:12px;text-align:left;overflow-y:auto}
 .shop-right .big{font-size:34px;line-height:1}
 .shop-right h2{font-size:15px;margin:5px 0 3px}
@@ -126,7 +129,7 @@ const HEROES={
     skills:[{n:'Cầu Lửa',cd:7,d:'Nổ AoE theo hướng ngắm'},{n:'Khiên Băng',cd:12,d:'Tạo khiên chặn sát thương'},{n:'Thiên Lôi',cd:30,d:'Sét giáng xuống vùng chỉ định'}]},
   assassin:{name:'Sát Thủ',icon:'🗡️',desc:'Cận chiến, sốc dame, ám sát',hp:620,atk:72,range:80,spd:215,acd:.65,
     skills:[{n:'Đâm Lén',cd:6,d:'Lao tới đâm mục tiêu'},{n:'Bóng Ma',cd:10,d:'Lướt nhanh, tàng hình 1.5s'},{n:'Huyết Trảm',cd:28,d:'Nhảy bổ kết liễu, gây choáng'}]},
-  yi:{name:'Yi',icon:'🌪️',desc:'Cận chiến, nhặt lao cường hóa',hp:660,atk:62,range:85,spd:202,acd:.78,
+  yi:{name:'Yi',icon:'🌪️',desc:'Đánh xa, nhặt lao cường hóa đòn đánh',hp:660,atk:62,range:250,spd:202,acd:.78,
     skills:[{n:'Tán Lao Ảnh',cd:8,d:'Ném 3 lao 3 hướng, cắm đất 5s — nhặt để cường hóa đòn đánh xa'},{n:'Xuyên Ảnh Bộ',cd:6,d:'Lướt qua kẻ địch, nhặt lao trên đường đi'},{n:'Thu Lao',cd:10,d:'Thu 1 lao cắm gần nhất về tay (+1 tầng, hồi 2% HP) · tích 1 lần/10s, tối đa 3 lần'}]}
 };
 let G=null, pickId=null, pickSpell='flash';
@@ -376,7 +379,11 @@ function autoAttack(h,chase,dt){
     t=nearest(h,R,u=>u.kind==='tower'||u.kind==='base');
     if(!t&&G.units.some(u=>u.team!==h.team&&u.hp>0&&(u.kind==='tower'||u.kind==='base')))return;
   }
-  else t=nearest(h,R,u=>u.kind==='hero')||nearest(h,R);
+  else if(h.id===G.me&&atkPointer!==null&&atkHold===0){
+    // đang giữ nút Đánh thường: đánh mục tiêu gần nhất trong tầm (tướng trước, rồi lính/trụ) — có bấm mới đánh
+    t=nearest(h,R,u=>u.kind==='hero')||nearest(h,R,u=>u.kind==='minion')||nearest(h,R,u=>u.kind==='tower'||u.kind==='base');
+  }
+  else t=nearest(h,R,u=>u.kind==='hero'); // không bấm gì: chỉ tự đánh TƯỚNG trong tầm, đứng yên gặp lính/trụ thì KHÔNG tự đánh nữa
   if(!t)return;
   const effR=(h.type==='yi'&&(h.stacks||0)>0)?340:h.range;
   if(dist(h,t)-t.r<=effR)attack(h,t);else if(chase)moveTo(h,t.x,t.y,dt);
@@ -495,7 +502,7 @@ function step(dt,input){
     s.x+=s.dx*s.v*dt;s.y+=s.dy*s.v*dt;s.life-=dt;
     let stopped=false;
     const hr=s.hitR||14;
-    for(const u of G.units)if(u.team!==s.team&&alive(u)&&(u.kind==='hero'||u.kind==='minion')&&!s.hit.includes(u.id)&&dist(s,u)<u.r+hr){s.hit.push(u.id);damage(u,s.dmg,src);if(s.spearHit&&src&&src.type==='yi')yiEmpoweredHit(src,u);if(s.spear){stopped=true;break}}
+    for(const u of G.units)if(u.team!==s.team&&alive(u)&&targetable(u)&&(u.kind==='hero'||u.kind==='minion'||s.spearHit)&&!s.hit.includes(u.id)&&dist(s,u)<u.r+hr){s.hit.push(u.id);damage(u,s.dmg,src);if(s.spearHit&&src&&src.type==='yi'&&u.kind==='hero')yiEmpoweredHit(src,u);if(s.spear){stopped=true;break}}
     if(s.spear&&(stopped||s.life<=0)){
       G.spears.push({x:clamp(s.x,20,MW-20),y:clamp(s.y,110,MH-110),team:s.team,from:s.from,t:5,taken:false,dx:s.dx,dy:s.dy});
       return false;
@@ -1415,7 +1422,7 @@ function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classL
 const ITEMS={
   atk:{n:'Kiếm Bão',icon:'⚔️',cat:'phys',d:'+15 Công kích',price:300,apply:h=>h.atk+=15,un:h=>h.atk-=15},
   hp:{n:'Giáp Đá',icon:'🛡️',cat:'tank',d:'+150 Máu tối đa',price:350,apply:h=>{h.max+=150;h.hp+=150},un:h=>{h.max-=150;h.hp=Math.min(h.hp,h.max)}},
-  spd:{n:'Giày Gió',icon:'👟',cat:'shoes',d:'+25 Tốc chạy',price:250,apply:h=>h.spd+=25,un:h=>h.spd-=25},
+  spd:{n:'Giày Gió',icon:'👟',cat:'shoes',d:'+25 Tốc chạy, +20% Tốc đánh',price:250,apply:h=>{h.spd+=25;h.acd=Math.max(.25,h.acd*.8)},un:h=>{h.spd-=25;h.acd/=0.8}},
   boots2:{n:'Giày Bền',icon:'🥾',cat:'shoes',d:'+20 Tốc chạy, +100 Máu tối đa',price:380,apply:h=>{h.spd+=20;h.max+=100;h.hp+=100},un:h=>{h.spd-=20;h.max-=100;h.hp=Math.min(h.hp,h.max)}},
   range:{n:'Kính Viễn Vọng',icon:'🔭',cat:'phys',d:'+50 Tầm đánh',price:350,apply:h=>h.range+=50,un:h=>h.range-=50},
   aspd:{n:'Kiếm Tốc',icon:'💨',cat:'phys',d:'+20% Tốc đánh',price:400,apply:h=>h.acd=Math.max(.25,h.acd*.8),un:h=>h.acd/=0.8},
@@ -1452,30 +1459,32 @@ function refreshShop(){
   const ownedIds=ownedIdsOf(me);
   const grid=$('shopItems');grid.innerHTML='';
   const isRec=shopTab==='rec';
-  $('shopGridLbl').textContent=isRec?'⭐ Lộ trình Đề cử — mua món nào, món đó rời khỏi tab (bán đi cũng không hiện lại)':'Đang xem: '+({shoes:'👟 Giày',phys:'⚔️ Vật Lý',magic:'🔮 Phép',tank:'🛡️ Thủ'}[shopTab]||'')+' — bấm món để xem chi tiết bên phải';
-  const ids=isRec?recList(me):Object.keys(ITEMS).filter(id=>!(me.bought&&me.bought[id]>0)&&ITEMS[id].cat===shopTab);
+  $('shopGridLbl').textContent=isRec?'⭐ Lộ trình Đề cử — mua món nào, món đó rời khỏi tab (bán đi cũng không hiện lại)':'Đang xem: '+({shoes:'👟 Giày',phys:'⚔️ Vật Lý',magic:'🔮 Phép',tank:'🛡️ Thủ'}[shopTab]||'')+' — món đã mua vẫn hiện, chỉ đánh dấu ✓ ĐÃ MUA';
+  const ids=isRec?recList(me):Object.keys(ITEMS).filter(id=>ITEMS[id].cat===shopTab); // tab nhóm KHÔNG ẩn món đã mua, chỉ đánh dấu
   for(const id of ids){
     const it=ITEMS[id],d=document.createElement('div');
-    d.className='scard'+(selItem===id?' sel':'')+((me.gold||0)<it.price?' cant':'');
+    const own=!!(me.bought&&me.bought[id]>0);
+    d.className='scard'+(selItem===id?' sel':'')+(own?' owned':((me.gold||0)<it.price?' cant':''));
     d.dataset.id=id;
-    d.innerHTML=`<div class="ic">${it.icon}</div><b>${it.n}</b><div class="pr">💰${it.price}</div><span class="btag">${me.pre===id?'⏳ Đặt trước':''}</span>`;
+    d.innerHTML=`<div class="ic">${it.icon}</div><b>${it.n}</b><div class="pr">💰${it.price}</div><span class="owntag">${own?'✓ ĐÃ MUA':''}</span><span class="btag">${me.pre===id?'⏳ Đặt trước':''}</span>`;
     d.onclick=()=>{selItem=id;selSlot=-1;refreshShop()};
     grid.appendChild(d);
   }
   if(!ids.length)grid.innerHTML='<p style="color:#8fa79b;font-size:13px">Không còn món nào ở tab này.</p>';
-  if(selItem&&(!ITEMS[selItem]||(me.bought&&me.bought[selItem]>0)))selItem=null;
+  if(selItem&&!ITEMS[selItem])selItem=null;
+  if(selItem&&isRec&&(me.bought&&me.bought[selItem]>0))selItem=null; // ở tab Đề cử: mua rồi thì món biến mất nên bỏ chọn
   const det=$('shopDetail');
   if(selSlot>=0&&ownedIds[selSlot]){
     const id=ownedIds[selSlot],it=ITEMS[id];
     det.innerHTML=`<div class="big">${it.icon}</div><h2>${it.n}</h2><div class="desc">${it.d}${it.pas?'<br>Nội tại: '+it.pas:''}<br>Đang có trong túi đồ.</div><div class="pr">Bán lại: +${Math.round(it.price*.5)} 💰</div><button class="sellbtn">Bán món này</button><div class="hint">Bán rồi thì món đó vẫn KHÔNG hiện lại trong tab Đề cử.</div>`;
     det.querySelector('.sellbtn').onclick=()=>{sell(id);selSlot=-1;refreshShop()};
   }else if(selItem&&ITEMS[selItem]){
-    const it=ITEMS[selItem],full=ownedCount(me)>=MAX_ITEMS,noGold=(me.gold||0)<it.price,isPre=me.pre===selItem;
-    det.innerHTML=`<div class="big">${it.icon}</div><h2>${it.n}</h2><div class="desc">${it.d}${it.pas?'<br>Nội tại: '+it.pas+' (chỉ tính 1 lần)':''}</div><div class="pr">💰 ${it.price} vàng</div><button class="buybtn">${full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua ngay'}</button><button class="prebtn">${isPre?'✓ Đang đặt trước — bấm để hủy':'⏳ Đặt trước món này'}</button><div class="hint">${full?'Bán bớt 1 món ở thanh dưới rồi mua tiếp.':'Đặt trước: món này hiện đầu tiên ở nút Mua nhanh ngoài trận khi đủ tiền. Mua xong tự quay lại lộ trình Đề cử.'}</div>`;
-    const bb=det.querySelector('.buybtn');bb.disabled=full||noGold;bb.onclick=()=>buy(selItem);
+    const it=ITEMS[selItem],full=ownedCount(me)>=MAX_ITEMS,noGold=(me.gold||0)<it.price,isPre=me.pre===selItem,own=!!(me.bought&&me.bought[selItem]>0);
+    det.innerHTML=`<div class="big">${it.icon}</div><h2>${it.n}</h2><div class="desc">${it.d}${it.pas?'<br>Nội tại: '+it.pas+' (chỉ tính 1 lần)':''}${own?'<br><b style="color:#ffd75e">✓ ĐÃ MUA — đang nằm trong túi đồ bên dưới.</b>':''}</div><div class="pr">💰 ${it.price} vàng</div><button class="buybtn">${own?'✓ Đã mua rồi':full?'Hết ô (6/6)':noGold?'Thiếu vàng':'Mua ngay'}</button><button class="prebtn">${isPre?'✓ Đang đặt trước — bấm để hủy':'⏳ Đặt trước món này'}</button><div class="hint">${own?'Bấm ô trang bị ở đáy shop để bán lại 50% giá. Món ở tab Đề cử mua rồi sẽ biến mất hẳn, còn ở các tab khác chỉ đánh dấu đã mua.':full?'Bán bớt 1 món ở thanh dưới rồi mua tiếp.':'Đặt trước: món này được ưu tiên trong 2 nút Mua nhanh ngoài trận khi đủ tiền. Mua xong tự quay lại lộ trình Đề cử.'}</div>`;
+    const bb=det.querySelector('.buybtn');bb.disabled=own||full||noGold;bb.onclick=()=>buy(selItem);
     det.querySelector('.prebtn').onclick=()=>setPre(selItem);
   }else{
-    det.innerHTML=`<div class="big">🛒</div><h2>Chọn trang bị</h2><div class="desc">Bấm vào 1 món bên trái để xem tên, giá, chỉ số, nội tại và mua ngay.</div><div class="hint">Mua món trong tab Đề cử thì món đó rời khỏi tab vĩnh viễn (bán cũng không hiện lại). Đặt trước 1 món để nó hiện ở nút Mua nhanh ngoài trận.</div>`;
+    det.innerHTML=`<div class="big">🛒</div><h2>Chọn trang bị</h2><div class="desc">Bấm vào 1 món bên trái để xem tên, giá, chỉ số, nội tại và mua ngay.</div><div class="hint">Chỉ tab Đề cử mới mất món khi mua (bán cũng không hiện lại). Các tab khác giữ nguyên món, chỉ đánh dấu ✓ ĐÃ MUA. Đặt trước 1 món để nó được ưu tiên trong 2 nút Mua nhanh ngoài trận.</div>`;
   }
   [...$('invSlots').children].forEach((d,k)=>{
     const it=ownedIds[k]?ITEMS[ownedIds[k]]:null;
