@@ -60,6 +60,20 @@ button:disabled{opacity:.4}
 .stab.on{background:#e8b84a;color:#1c1502;border-color:#e8b84a}
 .scard .btag{display:block;font-size:9.5px;color:#7fe7ff;font-weight:700;margin-top:2px;min-height:12px}
 .scard.owned{border-color:#e8b84a}
+#stats{background:rgba(13,24,20,.96);justify-content:flex-start;padding:12px}
+.stats-top{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:640px;gap:8px}
+.stats-top h1{font-size:19px;margin:0;text-align:left}
+#statsClose{padding:8px 14px;border-radius:10px;white-space:nowrap}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:640px;margin-top:10px;align-items:start}
+.statcard{background:#101d17;border:2px solid #2d463a;border-radius:12px;padding:10px 12px;text-align:left}
+.statcard.me{border-color:#5be37a}.statcard.foe{border-color:#ff6257}
+.statcard h2{font-size:15px;margin:0 0 2px}
+.statcard .sub{font-size:11px;color:#8fa79b;margin-bottom:6px}
+.statcard table{border-collapse:collapse;width:100%;font-size:12.5px}
+.statcard td{padding:2.5px 0;color:#cfd8dc}
+.statcard td.v{text-align:right;font-weight:700;color:#eef5f0}
+.statcard .items{margin-top:7px;font-size:12px;color:#b7cabf;line-height:1.5}
+.statcard .items b{color:#ffd75e}
 #quickbar{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(100px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;z-index:2}
 #quickbar.hide{display:none}
 .qbtn{background:#101d17d9;border:1.5px solid #e8b84a;color:#eef5f0;border-radius:9px;padding:4px 8px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;line-height:1.25;box-shadow:0 1px 5px #0008}
@@ -88,6 +102,14 @@ button:disabled{opacity:.4}
   <button id="go" disabled>Vào trận</button>
 </div>
 <div id="end" class="screen hide"><h1 id="endTitle"></h1><p id="endInfo"></p><button id="again">Chơi lại</button></div>
+<div id="stats" class="screen hide">
+  <div class="stats-top"><h1>📊 Thông số tướng</h1><button id="statsClose">Đóng</button></div>
+  <p style="text-align:left;width:100%;max-width:640px;font-size:12px">⚠️ Trận đấu KHÔNG dừng khi xem thông số · số liệu cập nhật trực tiếp trong trận</p>
+  <div class="stats-grid">
+    <div class="statcard me" id="statMe"></div>
+    <div class="statcard foe" id="statFoe"></div>
+  </div>
+</div>
 <div id="shop" class="screen hide">
   <div class="shop-top">
     <div><h1 style="text-align:left">🛒 Cửa hàng</h1><p id="shopGold"></p></div>
@@ -554,7 +576,7 @@ function buttons(){
   return [{i:'a',x:bx,y:by,r:42},{i:'tw',x:bx+42,y:by-68,r:21},{i:'lm',x:bx-60,y:by+48,r:20},
     {i:0,x:bx-112,y:by+6,r:30},{i:1,x:bx-98,y:by-84,r:30},{i:2,x:bx-14,y:by-120,r:32},
     {i:'h',x:W/2-48,y:H-46-safeB,r:32},{i:'sp',x:W/2+48,y:H-46-safeB,r:34}, // đáy màn hình: Hồi (trái) + Bổ trợ (phải)
-    {i:'sh',x:70+safeL,y:safeT+66,r:25}]; // nút Cửa hàng (góc trên-trái)
+    {i:'sh',x:70+safeL,y:safeT+66,r:25},{i:'st',x:128+safeL,y:safeT+66,r:25}]; // nút Cửa hàng + nút Thông số (góc trên-trái)
 }
 cv.addEventListener('pointerdown',e=>{
   if(!G||G.over)return;
@@ -567,6 +589,7 @@ cv.addEventListener('pointerdown',e=>{
     else if(b.i==='sp')useSpell(byId(G.me))
     else if(b.i==='h')useHeal(byId(G.me))
     else if(b.i==='sh')openShop()
+    else if(b.i==='st')openStats()
     else startAim(b.i,e.pointerId,b.x,b.y);
     return
   }
@@ -676,6 +699,11 @@ function hud(me){
       text('💰',btn.x,btn.y,16);
       continue;
     }
+    if(btn.i==='st'){
+      circle(btn.x,btn.y,btn.r,'#1d3a4ddd','#7fe7ff');
+      text('📊',btn.x,btn.y,15);
+      continue;
+    }
     if(btn.i==='h'){
       const c=me.heal>0;
       circle(btn.x,btn.y,btn.r,c?'#333d':'#1f7a4add','#fff9');
@@ -707,7 +735,7 @@ function hud(me){
     text(!o.ok?'Không có mục tiêu':o.s.t==='lock'||o.s.t==='self'||o.s.t==='recall'?'Thả để tung chiêu':'Kéo để ngắm, thả để tung',W/2,safeT+62,14,o.ok?'#ffe27a':'#ff8a80');
   }
   if(me.dead)text('Hồi sinh sau '+Math.ceil(me.dead)+' giây',W/2,H*.3,22);
-  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng',W/2,safeT+70,13);
+  else if(G.time<6&&!aim)text('Trụ/Lính: đè nút cạnh Đánh để đổi mục tiêu · dưới đáy: Hồi (30s) + Bổ trợ · phím F/G/H · nút 💰 / phím B: Cửa hàng · nút 📊: Thông số',W/2,safeT+70,13);
 }
 
 /* ---------- Đồ hoạ 3D (nếu máy không hỗ trợ thì dùng bản 2D) ---------- */
@@ -1416,7 +1444,7 @@ function draw3d(me){
 init3d();
 
 /* ---------- Màn hình và vòng lặp ---------- */
-function show(id){for(const s of ['menu','wait','pick','end','shop'])$(s).classList.toggle('hide',s!==id)}
+function show(id){for(const s of ['menu','wait','pick','end','shop','stats'])$(s).classList.toggle('hide',s!==id)}
 
 /* ---------- Vàng & Cửa hàng ---------- */
 const ITEMS={
@@ -1501,6 +1529,35 @@ function selectSlot(k){
 }
 function openShop(){if(!G||G.over)return;refreshShop();show('shop');refreshQuick(true)} // KHÔNG pause: trận vẫn chạy khi mua đồ
 function closeShop(){if(!G)return;show(null);refreshQuick(true)}
+function statCardHTML(u,label){
+  const h=HEROES[u.type],sp=SPELLS[u.spell]||{};
+  const items=Object.keys(ITEMS).filter(id=>u.bought&&u.bought[id]>0);
+  const pct=v=>Math.round((v||0)*100)+'%';
+  const cdTxt=u.type==='yi'?'Thu Lao ×'+(u.ultCh||0)+' (tích 10s/lần)':h.skills.map((sk,k)=>sk.n+' '+(u.sk[k]>0?Math.ceil(u.sk[k])+'s':'✓')).join(' · ');
+  const row=(k,v)=>`<tr><td>${k}</td><td class="v">${v}</td></tr>`;
+  return `<h2>${h.icon} ${h.name} — ${label}</h2><div class="sub">Cấp ${u.lv} · ${u.dead>0?'Đang hồi sinh '+Math.ceil(u.dead)+'s':'Đang sống'} · Hạ ${u.kills} / Chết ${u.deaths}</div><table>`
+    +row('❤️ Máu',Math.ceil(u.hp)+' / '+Math.round(u.max))
+    +row('⚔️ Công kích',Math.round(u.atk))
+    +row('🏹 Tầm đánh',Math.round((u.type==='yi'&&(u.stacks||0)>0)?340:u.range)+(u.type==='yi'&&(u.stacks||0)>0?' (cường hoá)':''))
+    +row('💨 Tốc đánh',Math.round(1000/Math.max(.25,u.acd))/100+' lần/s ('+u.acd.toFixed(2)+'s)')
+    +row('🏃 Tốc chạy',Math.round(u.spd))
+    +row('🎯 Chí mạng',pct(u.crit)+(u.crit?' ×'+(u.critMul||1.8):''))
+    +row('🩸 Hút máu',pct(u.lifesteal))
+    +row('🛡️ Giảm sát thương/đòn',Math.round(u.def||0))
+    +row('💚 Hồi máu/s',Math.round((u.regen||0)*10)/10)
+    +row('⏳ Giảm hồi chiêu',Math.round((1-(u.cdr||1))*100)+'%')
+    +row('💰 Vàng',Math.floor(u.gold||0))
+    +row('🔮 Bổ trợ',(sp.icon||'')+' '+(sp.n||u.spell)+(u.spc>0?' ('+Math.ceil(u.spc)+'s)':''))
+    +row('✨ Chiêu',cdTxt)
+    +`</table><div class="items"><b>🎒 Trang bị (${items.length}/6):</b> ${items.length?items.map(id=>ITEMS[id].icon+' '+ITEMS[id].n).join(' · '):'chưa có món nào'}</div>`;
+}
+function refreshStats(){
+  if(!G)return;
+  $('statMe').innerHTML=statCardHTML(byId(G.me),'Bạn');
+  $('statFoe').innerHTML=statCardHTML(byId(G.bot),'Máy');
+}
+function openStats(){if(!G||G.over)return;refreshStats();show('stats');refreshQuick(true)} // KHÔNG pause: trận vẫn chạy khi xem thông số
+function closeStats(){if(!G)return;show(null);refreshQuick(true)}
 function buy(id){
   const me=byId(G.me),it=ITEMS[id];
   if(!it||me.bought[id]>0)return; // mỗi món chỉ mua 1 lần khi đang có trong túi
@@ -1536,7 +1593,7 @@ function quickList(me){
 let quickSig='';
 function refreshQuick(force){
   const bar=$('quickbar');if(!bar)return;
-  const shopOpen=!$('shop').classList.contains('hide');
+  const shopOpen=!$('shop').classList.contains('hide')||!$('stats').classList.contains('hide');
   if(!G||G.over||shopOpen){bar.classList.add('hide');bar.innerHTML='';quickSig='';return}
   const me=byId(G.me),ids=quickList(me);
   const sig=ids.join(',')+'|'+ownedCount(me);
@@ -1565,6 +1622,7 @@ for(const [id,s] of Object.entries(SPELLS)){
 }
 buildShop();
 $('shopClose').onclick=closeShop;
+$('statsClose').onclick=closeStats;
 $('find').onclick=()=>{
   show('wait');$('waitText').textContent='Đang tìm đối thủ máy';
   setTimeout(()=>{$('waitText').textContent='Đã tìm thấy đối thủ!';setTimeout(()=>show('pick'),600)},900);
@@ -1587,6 +1645,7 @@ function loop(now){
       step(dt,{x,y,attack:atkPointer!==null||keys.Space});ended=false;
     }
     if(!$('shop').classList.contains('hide')){shopT+=dt;if(shopT>.25){shopT=0;refreshShop()}}
+    if(!$('stats').classList.contains('hide')){shopT+=dt;if(shopT>.25){shopT=0;refreshStats()}}
     quickT+=dt;if(quickT>.25){quickT=0;refreshQuick()}
     if(aim&&(G.over||byId(G.me).dead))aim=null;
     if(V)draw3d(byId(G.me));else draw();
